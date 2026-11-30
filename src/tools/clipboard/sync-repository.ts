@@ -1,5 +1,5 @@
 import { decoder, fromBase64 } from '../shared/bytes';
-import type { ClipboardFiles } from './sync-data';
+import { isCategoryFile, type ClipboardFiles } from './sync-data';
 
 const directory = 'tool_data/clipboard';
 
@@ -90,17 +90,10 @@ export async function openClipboardRepository(
     const tree = commit.tree.sha;
     const tools = await subdirectory(await listTree(tree), 'tool_data');
     const clipboard = await subdirectory(tools, 'clipboard');
-    const entries = await subdirectory(clipboard, 'entries');
     const files = new Map<string, string>();
-    const blobs = [
-      ...clipboard.filter(({ path }) => path === 'categories.json'),
-      ...entries
-        .filter(({ path }) => path.endsWith('.json'))
-        .map((entry) => ({
-          ...entry,
-          path: 'entries/' + entry.path,
-        })),
-    ];
+    const blobs = clipboard.filter(({ path }) => isCategoryFile(path));
+    if (clipboard.length && !blobs.length)
+      throw Error('仓库剪贴板目录中没有有效的类目文件。');
     for (let i = 0; i < blobs.length; i += 6) {
       const batch = await Promise.all(
         blobs.slice(i, i + 6).map(async ({ path, sha, type, mode }) => {

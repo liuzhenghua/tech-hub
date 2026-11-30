@@ -272,8 +272,7 @@
   justify-items: start;
   gap: 8px;
 }
-.clipboard-sync-form[hidden],
-.clipboard-sync-unlock[hidden] {
+.clipboard-sync-form[hidden] {
   display: none;
 }
 .clipboard-sync-unlock {

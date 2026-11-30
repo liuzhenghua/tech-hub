@@ -35,12 +35,21 @@ test('first sync combines categories by name and preserves local selection, orde
     ['local-item', 'remote-duplicate', 'remote-item'],
   );
   const files = clipboardFiles(merged);
-  assert.equal(files.size, 4);
-  assert.equal(files.has('entries/local-duplicate.json'), false);
-  assert.deepEqual(JSON.parse(files.get('entries/remote-duplicate.json')!), {
-    categoryId: 'remote-work',
-    text: '多行\n正文',
-  });
+  assert.equal(files.size, 3);
+  const work = JSON.parse(files.get('category-remote-work.json')!);
+  assert.equal(work.id, 'remote-work');
+  assert.equal(
+    work.entries.find(({ id }: { id: string }) => id === 'local-duplicate'),
+    undefined,
+  );
+  assert.deepEqual(
+    work.entries.find(({ id }: { id: string }) => id === 'remote-duplicate'),
+    {
+      id: 'remote-duplicate',
+      text: '多行\n正文',
+    },
+  );
+  assert.deepEqual(JSON.parse(files.get('category-empty.json')!).entries, []);
   assert.deepEqual(clipboardFiles(readClipboardFiles(files)), files);
 });
 
@@ -107,8 +116,10 @@ test('checked writes batch only changed clipboard paths and detect a competing d
     mockFetch,
   );
   const snapshot = await repository.read();
-  snapshot.files.set('entries/delete.json', 'old');
-  const files = new Map([['entries/add.json', 'new']]);
+  snapshot.files.set('category-default.json', 'previous content');
+  const state = createClipboard();
+  addEntry(state, '更新条目', 'entry');
+  const files = clipboardFiles(state);
   assert.equal(await repository.write(snapshot, files), false);
   assert.deepEqual(writes, [
     {
@@ -118,16 +129,10 @@ test('checked writes batch only changed clipboard paths and detect a competing d
         base_tree: 'original-tree',
         tree: [
           {
-            path: 'tool_data/clipboard/entries/delete.json',
+            path: 'tool_data/clipboard/category-default.json',
             mode: '100644',
             type: 'blob',
-            sha: null,
-          },
-          {
-            path: 'tool_data/clipboard/entries/add.json',
-            mode: '100644',
-            type: 'blob',
-            content: 'new',
+            content: files.get('category-default.json'),
           },
         ],
       },
@@ -162,8 +167,16 @@ test('refuses to sync a public repository or overwrite malformed remote files', 
     /私有仓库/,
   );
   assert.throws(
-    () => readClipboardFiles(new Map([['entries/orphan.json', '{}']])),
-    /类目索引/,
+    () =>
+      readClipboardFiles(
+        new Map([
+          [
+            'category-wrong.json',
+            clipboardFiles(createClipboard()).get('category-default.json')!,
+          ],
+        ]),
+      ),
+    /类目文件名与 ID 不匹配/,
   );
 });
 

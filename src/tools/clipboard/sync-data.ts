@@ -5,65 +5,54 @@ import {
   type ClipboardState,
 } from './model';
 
-const categoriesFile = 'categories.json';
-const entriesDirectory = 'entries/';
-
-interface EntryRecord {
-  categoryId: string;
-  text: string;
-}
-
 export type ClipboardFiles = Map<string, string>;
 
 function format(value: unknown) {
   return JSON.stringify(value, null, 2) + '\n';
 }
 
+const categoryPrefix = 'category-';
+
+function categoryPath(id: string) {
+  return categoryPrefix + encodeURIComponent(id) + '.json';
+}
+
+export function isCategoryFile(path: string) {
+  return path.startsWith(categoryPrefix) && path.endsWith('.json');
+}
+
 export function clipboardFiles(state: ClipboardState): ClipboardFiles {
-  const files = new Map([
-    [
-      categoriesFile,
-      format(
-        state.categories
-          .map(({ id, name }) => ({ id, name }))
-          .sort((a, b) => (a.id < b.id ? -1 : Number(a.id > b.id))),
-      ),
-    ],
-  ]);
-  for (const category of state.categories)
-    for (const { id, text } of category.entries)
-      files.set(
-        entriesDirectory + encodeURIComponent(id) + '.json',
-        format({
-          categoryId: category.id,
-          text,
-        }),
-      );
-  return files;
+  return new Map(
+    state.categories.map(({ id, name, entries }) => [
+      categoryPath(id),
+      format({
+        id,
+        name,
+        entries: [...entries].sort((a, b) =>
+          a.id < b.id ? -1 : Number(a.id > b.id),
+        ),
+      }),
+    ]),
+  );
+}
+
+function validateEntries(state: ClipboardState) {
+  const ids = state.categories.flatMap(({ entries }) =>
+    entries.map(({ id }) => id),
+  );
+  if (new Set(ids).size !== ids.length)
+    throw Error('仓库剪贴板的条目 ID 重复。');
+  return state;
 }
 
 export function readClipboardFiles(files: ClipboardFiles): ClipboardState {
   if (!files.size) return createClipboard();
-  const index: unknown = JSON.parse(files.get(categoriesFile) ?? 'null');
-  if (!Array.isArray(index)) throw Error('仓库剪贴板缺少有效的类目索引。');
-  const categories = parseClipboard({
-    categories: index.map((category) => ({ ...category, entries: [] })),
-  }).categories;
-  const byId = new Map(categories.map((category) => [category.id, category]));
-  for (const [path, content] of files) {
-    if (path === categoriesFile) continue;
-    const match = /^entries\/([^/]+)\.json$/.exec(path);
-    const id = match && decodeURIComponent(match[1]);
-    const entry = JSON.parse(content) as EntryRecord | null;
-    const category = entry && byId.get(entry.categoryId);
-    if (!id || !category || typeof entry.text !== 'string')
-      throw Error('仓库剪贴板文件格式有误。');
-    category.entries.push({ id, text: entry.text });
-  }
-  const state = parseClipboard({ categories });
-  if (clipboardFiles(state).size !== files.size)
-    throw Error('仓库剪贴板的条目 ID 重复。');
-  return state;
+  const state = parseClipboard({
+    categories: Array.from(files.values(), (content) => JSON.parse(content)),
+  });
+  if (state.categories.some(({ id }) => !files.has(categoryPath(id))))
+    throw Error('仓库剪贴板的类目文件名与 ID 不匹配。');
+  return validateEntries(state);
 }
 
 interface SyncRecord {

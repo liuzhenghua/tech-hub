@@ -20,19 +20,12 @@ function action(label: string, value: string) {
   return button;
 }
 
-function summary(state: ClipboardState) {
-  const count = state.categories.reduce(
-    (sum, category) => sum + category.entries.length,
-    0,
-  );
-  return `${state.categories.length} 个类目，${count} 条内容`;
-}
-
 export function mountClipboardSync(
   root: HTMLElement,
   storage: ReturnType<typeof openClipboardStorage>,
   getLocal: () => ClipboardState,
   applied: (state: ClipboardState) => void,
+  message: (text: string, failed?: boolean) => void,
 ) {
   const dialog = root.querySelector<HTMLDialogElement>(
     '#clipboard-sync-dialog',
@@ -40,8 +33,6 @@ export function mountClipboardSync(
   const open = root.querySelector<HTMLButtonElement>('#clipboard-sync-open')!;
   const form = dialog.querySelector('form')!;
   const passphrase = dialog.querySelector('input')!;
-  const unlock = dialog.querySelector<HTMLElement>('.clipboard-sync-unlock')!;
-  let requirePassphrase = false;
   const choices = dialog.querySelector<HTMLElement>('#clipboard-sync-choices')!;
   const notice = dialog.querySelector<HTMLElement>('#clipboard-sync-notice')!;
   const close = dialog.querySelector<HTMLButtonElement>(
@@ -64,6 +55,7 @@ export function mountClipboardSync(
   ): Promise<'local' | 'remote'> {
     signal.throwIfAborted();
     showStatus(question);
+    if (!dialog.open) dialog.showModal();
     return new Promise((resolve, reject) => {
       const listeners = new AbortController();
       signal.addEventListener(
@@ -86,7 +78,8 @@ export function mountClipboardSync(
           'click',
           () => {
             listeners.abort();
-            showStatus('正在同步…');
+            dialog.close();
+            showStatus('');
             resolve(side);
           },
           { signal: listeners.signal },
@@ -98,35 +91,21 @@ export function mountClipboardSync(
     });
   }
 
-  async function resolveToken() {
-    try {
-      return await unlockTokenBox(
-        config.tokenBox,
-        passphrase.value || rememberedRepositoryPassphrase() || '',
-      );
-    } catch (error) {
-      requirePassphrase = true;
-      throw error;
-    }
-  }
-
-  async function synchronize(signal: AbortSignal) {
+  async function synchronize(token: string, signal: AbortSignal) {
     storage.verify();
-    const local = getLocal();
-    const token = await resolveToken();
+    const local = structuredClone(getLocal());
+    const revision = JSON.stringify(local);
+    function verifyLocal() {
+      storage.verify();
+      if (JSON.stringify(getLocal()) !== revision)
+        throw Error('同步期间本机剪贴板已更新，请再次点击同步。');
+    }
     signal.throwIfAborted();
     const repository = await openClipboardRepository(config, token, signal);
     const base = storage.baseFor(repository.target);
     for (let attempt = 0; attempt < 3; attempt++) {
       const snapshot = await repository.read();
       const remote = readClipboardFiles(snapshot.files);
-      if (!base && attempt === 0) {
-        await ask(
-          signal,
-          `首次同步。本机有 ${summary(local)}，${snapshot.files.size ? '仓库有 ' + summary(remote) : '仓库尚无剪贴板数据'}。`,
-          [{ side: 'local', label: '确认同步' }],
-        );
-      }
       const merged = await mergeClipboards(base, local, remote, (conflict) =>
         ask(signal, `${conflict.kind}存在冲突，请选择保留的版本。`, [
           {
@@ -146,67 +125,77 @@ export function mountClipboardSync(
         ]),
       );
       signal.throwIfAborted();
-      storage.verify();
+      verifyLocal();
       if (await repository.write(snapshot, clipboardFiles(merged))) {
         signal.throwIfAborted();
+        verifyLocal();
         storage.save(merged, { target: repository.target, state: merged });
         applied(merged);
-        showStatus('同步完成。');
         return;
       }
-      showStatus('仓库已更新，正在重新合并…');
+      message('仓库已更新，正在重新合并…');
     }
     throw Error('仓库持续更新，请稍后再同步。');
   }
 
-  async function submit(event: SubmitEvent) {
-    event.preventDefault();
-    if (operation || (passphrase.required && !passphrase.value)) return;
+  function promptForPassphrase(text = '') {
+    form.hidden = false;
+    showStatus(text);
+    if (!dialog.open) dialog.showModal();
+    passphrase.focus();
+  }
+
+  async function start(secret: string) {
+    if (operation) return;
     operation = new AbortController();
     const { signal } = operation;
+    open.setAttribute('aria-disabled', 'true');
     form.hidden = true;
-    showStatus('正在同步…');
+    dialog.close();
+    message('正在同步…');
     try {
-      await synchronize(signal);
+      const token = await unlockTokenBox(config.tokenBox, secret).catch(
+        (error: Error) => {
+          if (!signal.aborted) {
+            message('');
+            promptForPassphrase(error.message);
+          }
+          return null;
+        },
+      );
+      if (token) await synchronize(token, signal);
     } catch (error) {
       if (!signal.aborted)
-        showStatus(
+        message(
           error instanceof Error ? error.message : '同步失败，请重试。',
+          true,
         );
     } finally {
       operation = undefined;
-      passphrase.value = '';
-      updateUnlock();
-      form.hidden = !config.tokenBox;
+      open.removeAttribute('aria-disabled');
     }
-  }
-
-  function updateUnlock() {
-    unlock.hidden = !requirePassphrase && !!rememberedRepositoryPassphrase();
-    passphrase.required = !unlock.hidden;
   }
 
   open.addEventListener(
     'click',
     () => {
-      if (operation) return;
-      requirePassphrase = false;
-      updateUnlock();
-      form.hidden = !config.tokenBox;
-      showStatus(config.tokenBox ? '' : '尚未配置文档库访问凭证。');
-      dialog.showModal();
-      if (!form.hidden) {
-        if (passphrase.required) passphrase.focus();
-        else form.querySelector('button')?.focus();
+      if (operation || dialog.open) return;
+      if (!config.tokenBox) {
+        message('尚未配置文档库访问凭证。', true);
+        return;
       }
+      const secret = rememberedRepositoryPassphrase();
+      if (secret) void start(secret);
+      else promptForPassphrase();
     },
     { signal: events.signal },
   );
+
   function cancel() {
     passphrase.value = '';
     if (!operation) return;
     operation.abort();
-    showStatus('同步已取消。');
+    message('同步已取消。');
   }
 
   close.addEventListener(
@@ -218,7 +207,16 @@ export function mountClipboardSync(
     { signal: events.signal },
   );
   dialog.addEventListener('cancel', cancel, { signal: events.signal });
-  form.addEventListener('submit', submit, { signal: events.signal });
+  form.addEventListener(
+    'submit',
+    (event) => {
+      event.preventDefault();
+      const secret = passphrase.value;
+      passphrase.value = '';
+      if (secret) void start(secret);
+    },
+    { signal: events.signal },
+  );
   return () => {
     operation?.abort();
     passphrase.value = '';

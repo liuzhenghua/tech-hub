@@ -155,6 +155,7 @@ export function mountClipboard(root: HTMLElement): () => void {
       render();
       message('已与仓库同步');
     },
+    message,
   );
   render();
   if (storage.error) message(storage.error, true);

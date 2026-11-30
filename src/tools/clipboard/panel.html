@@ -83,16 +83,17 @@
     </div>
     <button id="clipboard-sync-close" type="button">关闭</button>
   </div>
-  <form class="clipboard-sync-form">
+  <form class="clipboard-sync-form" hidden>
     <div class="clipboard-sync-unlock">
       <label for="clipboard-sync-passphrase">文档库访问口令</label>
       <input
         id="clipboard-sync-passphrase"
         type="password"
         autocomplete="off"
+        required
       />
     </div>
-    <button type="submit">开始同步</button>
+    <button type="submit">解锁并同步</button>
   </form>
   <p id="clipboard-sync-notice" role="status"></p>
   <div id="clipboard-sync-choices" class="clipboard-sync-choices"></div>
