@@ -1,5 +1,9 @@
 import { Repository } from './repository';
-import { unlockTokenBox } from './token';
+import {
+  PASSPHRASE_KEY,
+  rememberedRepositoryPassphrase,
+  unlockTokenBox,
+} from './token';
 import { DocumentCache } from './cache';
 import { documentGroups } from './groups';
 import { buildDocumentIndex } from './indexer';
@@ -11,7 +15,7 @@ import type {
   DocumentSource,
   RepositoryConfig,
 } from './types';
-export const PASSPHRASE_KEY = 'tech-hub:passphrase:v1';
+export { PASSPHRASE_KEY } from './token';
 export class DocumentSession {
   entries: DocumentEntry[] = [];
   source: DocumentSource | null = null;
@@ -38,10 +42,7 @@ export class DocumentSession {
       : null;
   }
   restore(): string | null {
-    let secret: string | null = null;
-    try {
-      secret = this.storage?.getItem(PASSPHRASE_KEY) || null;
-    } catch {}
+    const secret = rememberedRepositoryPassphrase(this.storage);
     if (!secret) return null;
     this.remember = true;
     this.entries = this.cache?.data.entries || [];

@@ -1,4 +1,8 @@
 import { config } from '../../config';
+import {
+  rememberedRepositoryPassphrase,
+  unlockTokenBox,
+} from '../../documents/token';
 import type { ClipboardState } from './model';
 import type { openClipboardStorage } from './storage';
 import {
@@ -35,7 +39,9 @@ export function mountClipboardSync(
   )!;
   const open = root.querySelector<HTMLButtonElement>('#clipboard-sync-open')!;
   const form = dialog.querySelector('form')!;
-  const token = dialog.querySelector('input')!;
+  const passphrase = dialog.querySelector('input')!;
+  const unlock = dialog.querySelector<HTMLElement>('.clipboard-sync-unlock')!;
+  let requirePassphrase = false;
   const choices = dialog.querySelector<HTMLElement>('#clipboard-sync-choices')!;
   const notice = dialog.querySelector<HTMLElement>('#clipboard-sync-notice')!;
   const close = dialog.querySelector<HTMLButtonElement>(
@@ -92,14 +98,24 @@ export function mountClipboardSync(
     });
   }
 
+  async function resolveToken() {
+    try {
+      return await unlockTokenBox(
+        config.tokenBox,
+        passphrase.value || rememberedRepositoryPassphrase() || '',
+      );
+    } catch (error) {
+      requirePassphrase = true;
+      throw error;
+    }
+  }
+
   async function synchronize(signal: AbortSignal) {
     storage.verify();
     const local = getLocal();
-    const repository = await openClipboardRepository(
-      config,
-      token.value.trim(),
-      signal,
-    );
+    const token = await resolveToken();
+    signal.throwIfAborted();
+    const repository = await openClipboardRepository(config, token, signal);
     const base = storage.baseFor(repository.target);
     for (let attempt = 0; attempt < 3; attempt++) {
       const snapshot = await repository.read();
@@ -145,7 +161,7 @@ export function mountClipboardSync(
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
-    if (operation || !token.value.trim()) return;
+    if (operation || (passphrase.required && !passphrase.value)) return;
     operation = new AbortController();
     const { signal } = operation;
     form.hidden = true;
@@ -159,14 +175,35 @@ export function mountClipboardSync(
         );
     } finally {
       operation = undefined;
-      form.hidden = false;
+      passphrase.value = '';
+      updateUnlock();
+      form.hidden = !config.tokenBox;
     }
   }
 
-  open.addEventListener('click', () => dialog.showModal(), {
-    signal: events.signal,
-  });
+  function updateUnlock() {
+    unlock.hidden = !requirePassphrase && !!rememberedRepositoryPassphrase();
+    passphrase.required = !unlock.hidden;
+  }
+
+  open.addEventListener(
+    'click',
+    () => {
+      if (operation) return;
+      requirePassphrase = false;
+      updateUnlock();
+      form.hidden = !config.tokenBox;
+      showStatus(config.tokenBox ? '' : '尚未配置文档库访问凭证。');
+      dialog.showModal();
+      if (!form.hidden) {
+        if (passphrase.required) passphrase.focus();
+        else form.querySelector('button')?.focus();
+      }
+    },
+    { signal: events.signal },
+  );
   function cancel() {
+    passphrase.value = '';
     if (!operation) return;
     operation.abort();
     showStatus('同步已取消。');
@@ -184,7 +221,7 @@ export function mountClipboardSync(
   form.addEventListener('submit', submit, { signal: events.signal });
   return () => {
     operation?.abort();
-    token.value = '';
+    passphrase.value = '';
     dialog.close();
     events.abort();
   };

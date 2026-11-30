@@ -1,3 +1,19 @@
+export const PASSPHRASE_KEY = 'tech-hub:passphrase:v1';
+
+export function rememberedRepositoryPassphrase(
+  storage?: Pick<Storage, 'getItem'> | null,
+) {
+  try {
+    return (
+      (storage === undefined ? localStorage : storage)?.getItem(
+        PASSPHRASE_KEY,
+      ) || null
+    );
+  } catch {
+    return null;
+  }
+}
+
 const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 export async function unlockTokenBox(encoded: string, secret: string) {
   if (!encoded) throw Error('尚未配置加密 Token，请先完成站点配置。');

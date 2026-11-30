@@ -92,7 +92,7 @@
   border-radius: 10px;
   padding: 8px;
 }
-.clipboard-entry-form textarea {
+.tool-page .clipboard-entry-form textarea {
   flex: 1;
   min-width: 0;
   min-height: 34px;
@@ -113,7 +113,7 @@
     flex-direction: column;
     gap: 8px;
   }
-  .clipboard-entry-form textarea {
+  .tool-page .clipboard-entry-form textarea {
     flex: none;
     width: 100%;
   }
@@ -121,7 +121,7 @@
 .clipboard-entry-form:focus-within {
   border-color: var(--accent);
 }
-.clipboard-entry-form textarea:focus-visible {
+.tool-page .clipboard-entry-form textarea:focus-visible {
   outline: none;
 }
 .clipboard-entries {
@@ -272,10 +272,13 @@
   justify-items: start;
   gap: 8px;
 }
-.clipboard-sync-form[hidden] {
+.clipboard-sync-form[hidden],
+.clipboard-sync-unlock[hidden] {
   display: none;
 }
-.clipboard-sync-form input {
+.clipboard-sync-unlock {
+  display: grid;
+  gap: 8px;
   width: 100%;
 }
 .clipboard-sync-choices {

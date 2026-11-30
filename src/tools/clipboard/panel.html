@@ -84,14 +84,14 @@
     <button id="clipboard-sync-close" type="button">关闭</button>
   </div>
   <form class="clipboard-sync-form">
-    <label for="clipboard-sync-token">GitHub 写入 Token</label>
-    <input
-      id="clipboard-sync-token"
-      type="password"
-      autocomplete="off"
-      required
-    />
-    <p>使用仅授予此仓库 Contents 读写权限的 Token。Token 仅在当前页面保留。</p>
+    <div class="clipboard-sync-unlock">
+      <label for="clipboard-sync-passphrase">文档库访问口令</label>
+      <input
+        id="clipboard-sync-passphrase"
+        type="password"
+        autocomplete="off"
+      />
+    </div>
     <button type="submit">开始同步</button>
   </form>
   <p id="clipboard-sync-notice" role="status"></p>

@@ -30,7 +30,7 @@ npm run dev
 
 ### 剪贴板同步
 
-剪贴板默认保存在当前浏览器。需要跨设备同步时，在剪贴板点击「同步」，输入仅为现有文档源私有仓库授予 `Contents: Read and write` 的 Fine-grained PAT，再点「开始同步」。每台设备都可以用同一仓库的写入 Token，Token 仅在当前页面会话内保留。同步配置沿用 `VITE_GITHUB_REPOSITORY`，文档库仍使用自己的只读凭证。
+剪贴板默认保存在当前浏览器。需要跨设备同步时，点击「同步」和「开始同步」。剪贴板使用文档库配置的仓库和 Token。此浏览器已记住文档库口令时，直接使用该口令解锁配置。否则在同步窗口输入文档库访问口令。要写入同步变更，Token 需要对配置的私有仓库拥有 `Contents: Read and write` 权限。
 
 同步将明文 JSON 写到默认分支的 `tool_data/clipboard/`，类目保存在 `categories.json`，条目分别保存在 `entries/<条目-ID>.json`。有仓库读取权限的人可查看正文，删除前的内容可从 Git 历史读取。
 
@@ -101,7 +101,7 @@ VITE_SITE_TITLE=文档与工具
 
 ### 配置访问口令
 
-1. 打开 [Fine-grained PAT 创建页面](https://github.com/settings/personal-access-tokens/new)，选择文档源仓库，授予 **Contents: Read-only** 并设置有效期。详细步骤见 [GitHub 官方说明](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)。
+1. 打开 [Fine-grained PAT 创建页面](https://github.com/settings/personal-access-tokens/new)，选择文档源仓库，设置有效期。只阅读文档时授予 **Contents: Read-only**，同时使用剪贴板同步时授予 **Contents: Read and write**。详细步骤见 [GitHub 官方说明](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token)。
 2. 复制 `.env.example` 为 `.env.token.local`，填写 Token 和容易记住的长口令。两个文件中的示例值需要替换，真实凭证不要提交。
 3. 首次配置或更换 Token 时执行：
 
@@ -188,7 +188,7 @@ standalone: false
 
 `VITE_` 前缀表示允许进入前端构建，只有密文和公开配置使用此前缀。原始 `DATA_GITHUB_TOKEN`、`DATA_TOKEN_PASSPHRASE` 仅供本机加密脚本使用。
 
-Token 使用 PBKDF2-HMAC-SHA256（600,000 次迭代、16 字节随机 salt）派生的 AES-256-GCM 密钥加密，每次生成随机 12 字节 IV。公开密文可被离线猜解，应使用长口令及独立的只读 Token。
+Token 使用 PBKDF2-HMAC-SHA256（600,000 次迭代、16 字节随机 salt）派生的 AES-256-GCM 密钥加密，每次生成随机 12 字节 IV。公开密文可被离线猜解，应使用长口令，且只为所配置的仓库授予所需权限。
 
 同一 `github.io` 域名下的项目共享 origin，localStorage 不按路径隔离。同源脚本属于信任范围；需要隔离时使用独立域名，不引入不可信脚本。
 
