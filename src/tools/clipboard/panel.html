@@ -8,16 +8,21 @@
         aria-label="剪贴板类目"
       ></div>
     </div>
-    <form id="clipboard-category-form" class="clipboard-category-form">
-      <input
-        id="clipboard-category-name"
-        aria-label="新类目名称"
-        placeholder="新类目名称"
-        maxlength="40"
-        required
-      />
-      <button type="submit">新增</button>
-    </form>
+    <div class="clipboard-toolbar-actions">
+      <form id="clipboard-category-form" class="clipboard-category-form">
+        <input
+          id="clipboard-category-name"
+          aria-label="新类目名称"
+          placeholder="新类目名称"
+          maxlength="40"
+          required
+        />
+        <button class="clipboard-action" type="submit">新增</button>
+      </form>
+      <button id="clipboard-sync-open" class="clipboard-action" type="button">
+        同步
+      </button>
+    </div>
   </div>
   <section class="clipboard-content" aria-label="剪贴板条目">
     <div class="clipboard-content-head">
@@ -32,14 +37,14 @@
         rows="1"
         required
       ></textarea>
-      <button type="submit">添加条目</button>
+      <button class="clipboard-action" type="submit">添加条目</button>
     </form>
     <p id="clipboard-empty">暂无条目，在上方添加常用文本。</p>
     <div id="clipboard-entries" class="clipboard-entries"></div>
   </section>
 </div>
 <div id="clipboard-status" role="status" aria-live="polite"></div>
-<footer><span>内容自动保存在当前浏览器 · 不上传</span></footer>
+<footer><span>内容自动保存在当前浏览器，可手动同步到私有仓库</span></footer>
 
 <dialog
   id="clipboard-detail"
@@ -64,4 +69,31 @@
     aria-label="条目完整内容"
     spellcheck="false"
   ></textarea>
+</dialog>
+
+<dialog
+  id="clipboard-sync-dialog"
+  class="clipboard-detail clipboard-sync-dialog"
+  aria-labelledby="clipboard-sync-title"
+>
+  <div class="clipboard-detail-head">
+    <div>
+      <h2 id="clipboard-sync-title">同步剪贴板</h2>
+      <p id="clipboard-sync-target"></p>
+    </div>
+    <button id="clipboard-sync-close" type="button">关闭</button>
+  </div>
+  <form class="clipboard-sync-form">
+    <label for="clipboard-sync-token">GitHub 写入 Token</label>
+    <input
+      id="clipboard-sync-token"
+      type="password"
+      autocomplete="off"
+      required
+    />
+    <p>使用仅授予此仓库 Contents 读写权限的 Token。Token 仅在当前页面保留。</p>
+    <button type="submit">开始同步</button>
+  </form>
+  <p id="clipboard-sync-notice" role="status"></p>
+  <div id="clipboard-sync-choices" class="clipboard-sync-choices"></div>
 </dialog>

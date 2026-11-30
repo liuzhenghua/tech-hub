@@ -16,10 +16,13 @@
   font-weight: 600;
   margin: 0;
 }
+.clipboard-toolbar-actions,
 .clipboard-category-form {
   display: flex;
+  align-items: center;
   gap: 8px;
   margin: 0;
+  min-width: 0;
 }
 .clipboard-category-form input {
   min-width: 0;
@@ -40,14 +43,12 @@
   font-size: 13px;
   padding: 7px 10px;
 }
-.clipboard-category-form button,
-.clipboard-entry-form button {
+.clipboard-layout .clipboard-action {
   font-size: 12px;
   line-height: 20px;
   padding: 5px 9px;
 }
-.clipboard-category-form button svg,
-.clipboard-entry-form button svg {
+.clipboard-layout .clipboard-action svg {
   width: 14px;
   height: 14px;
 }
@@ -83,7 +84,7 @@
 }
 .clipboard-entry-form {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 12px;
   margin: 12px 0 20px;
   background: var(--surface);
@@ -93,9 +94,11 @@
 }
 .clipboard-entry-form textarea {
   flex: 1;
-  width: 100%;
   min-width: 0;
-  height: 36px;
+  min-height: 34px;
+  max-height: 156px;
+  field-sizing: content;
+  overflow: auto;
   resize: none;
   padding: 6px 8px;
   border: 0;
@@ -103,6 +106,17 @@
   color: var(--ink);
   font: inherit;
   font-size: 14px;
+  line-height: 22px;
+}
+@media (max-width: 480px) {
+  .clipboard-entry-form {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .clipboard-entry-form textarea {
+    flex: none;
+    width: 100%;
+  }
 }
 .clipboard-entry-form:focus-within {
   border-color: var(--accent);
@@ -231,8 +245,11 @@
   .clipboard-toolbar .toolbar {
     flex-basis: 100%;
   }
-  .clipboard-category-form {
+  .clipboard-toolbar-actions {
     width: 100%;
+  }
+  .clipboard-category-form {
+    flex: 1;
   }
   .clipboard-category-form input {
     flex: 1;
@@ -248,4 +265,34 @@
   .clipboard-detail {
     padding: 16px;
   }
+}
+
+.clipboard-sync-form {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.clipboard-sync-form[hidden] {
+  display: none;
+}
+.clipboard-sync-form input {
+  width: 100%;
+}
+.clipboard-sync-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+}
+.clipboard-sync-choices pre {
+  padding: 10px;
+  margin: 0 0 8px;
+  max-height: 160px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--surface-soft);
+  border-radius: 8px;
+}
+.clipboard-sync-dialog {
+  overflow: auto;
 }

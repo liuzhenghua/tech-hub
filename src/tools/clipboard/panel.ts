@@ -6,18 +6,21 @@ import {
   addEntry,
   type ClipboardEntry,
 } from './model';
-import { loadClipboard, saveClipboard } from './storage';
+import { openClipboardStorage } from './storage';
+import { mountClipboardSync } from './sync-dialog';
 import { icon } from '../shared/icons';
 import { mountClipboardDetails } from './details';
 
 export function mountClipboard(root: HTMLElement): () => void {
   root.innerHTML = markup;
-  const { state, error } = loadClipboard();
+  const storage = openClipboardStorage();
+  let state = storage.state;
   const events = new AbortController();
   const copyFeedback = createCopyFeedback();
   const details = mountClipboardDetails(root);
   root.querySelector('#clipboard-category-form button')!.prepend(icon('plus'));
   root.querySelector('#clipboard-entry-form button')!.prepend(icon('plus'));
+  root.querySelector('#clipboard-sync-open')!.prepend(icon('refresh'));
   const drafts = new Map<string, string>();
   let disposed = false;
   const node = <T extends HTMLElement>(id: string) =>
@@ -28,7 +31,7 @@ export function mountClipboard(root: HTMLElement): () => void {
   };
   function persist() {
     try {
-      saveClipboard(state);
+      storage.save(state);
       message('已保存到当前浏览器');
     } catch (error) {
       message((error as Error).message, true);
@@ -143,12 +146,23 @@ export function mountClipboard(root: HTMLElement): () => void {
   node('entry-form').addEventListener('submit', submitEntry, {
     signal: events.signal,
   });
+  const disposeSync = mountClipboardSync(
+    root,
+    storage,
+    () => state,
+    (next) => {
+      state = next;
+      render();
+      message('已与仓库同步');
+    },
+  );
   render();
-  if (error) message(error, true);
+  if (storage.error) message(storage.error, true);
   return () => {
     disposed = true;
     copyFeedback.dispose();
     details.dispose();
+    disposeSync();
     events.abort();
     root.replaceChildren();
   };
