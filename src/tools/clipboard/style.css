@@ -155,8 +155,7 @@
     Consolas,
     monospace;
 }
-.clipboard-entry .clipboard-icon-button,
-.clipboard-detail .clipboard-icon-button {
+.clipboard-entry .clipboard-icon-button {
   width: 34px;
   height: 34px;
   padding: 7px;
@@ -171,13 +170,17 @@
   background: #fff0ed;
   color: #a23b30;
 }
+.clipboard-entry .clipboard-edit,
 .clipboard-entry .clipboard-copy {
   font-size: 12px;
-  min-width: 78px;
   background: var(--surface-soft);
   color: var(--accent);
+}
+.clipboard-entry .clipboard-copy {
+  min-width: 78px;
   margin-left: 4px;
 }
+.clipboard-entry .clipboard-edit:hover,
 .clipboard-entry .clipboard-copy:hover {
   background: var(--accent);
   color: var(--surface);
@@ -240,6 +243,26 @@
     SFMono-Regular,
     Consolas,
     monospace;
+}
+.clipboard-edit-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+#clipboard-detail-error {
+  color: #a22;
+}
+#clipboard-detail-error:empty {
+  margin: 0;
+}
+.clipboard-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+#clipboard-detail-cancel {
+  background: var(--surface-soft);
+  color: var(--accent);
 }
 @media (max-width: 700px) {
   .clipboard-toolbar .toolbar {

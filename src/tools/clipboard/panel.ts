@@ -58,16 +58,23 @@ export function mountClipboard(root: HTMLElement): () => void {
     const text = document.createElement('span');
     text.className = 'clipboard-entry-preview';
     text.textContent = entry.text || '空条目';
-    const view = button('', () =>
-      details.show(entry, () => {
-        text.textContent = entry.text || '空条目';
-        persist();
+    const edit = button('编辑', () =>
+      details.show(entry.text, (value) => {
+        if (!activeCategory(state).entries.includes(entry))
+          throw Error('条目已更新，请取消后重新打开编辑。');
+        const previous = entry.text;
+        entry.text = value;
+        try {
+          storage.save(state);
+        } catch (error) {
+          entry.text = previous;
+          throw error;
+        }
+        text.textContent = value;
+        message('条目已保存');
       }),
     );
-    view.className = 'clipboard-icon-button';
-    view.title = '查看详情';
-    view.setAttribute('aria-label', '查看条目详情');
-    view.append(icon('eye'));
+    edit.className = 'clipboard-edit';
     const remove = button('', () => {
       const category = activeCategory(state);
       category.entries = category.entries.filter(
@@ -84,7 +91,7 @@ export function mountClipboard(root: HTMLElement): () => void {
     copyButton.setAttribute('aria-label', '复制条目');
     copyButton.className = 'clipboard-copy';
     copyButton.prepend(icon('copy'));
-    row.append(text, view, remove, copyButton);
+    row.append(text, edit, remove, copyButton);
     return row;
   }
   function render() {

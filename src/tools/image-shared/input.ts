@@ -110,6 +110,7 @@ export function mountImageInput(
   );
   return {
     get: () => asset,
+    load,
     dispose() {
       generation++;
       events.abort();

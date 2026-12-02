@@ -1,0 +1,210 @@
+.image-editor {
+  --editor-tool-size: 32px;
+  --editor-action-size: 38px;
+}
+.image-editor .editor-toolbar button {
+  min-height: var(--editor-tool-size);
+  padding: 4px 8px;
+  font-size: 13px;
+}
+.image-editor .image-settings .full-width {
+  min-height: var(--editor-action-size);
+  margin-top: 8px;
+  padding: 6px 12px;
+}
+.image-tools .text-actions {
+  margin-left: 0;
+}
+.editor-preview-topline {
+  flex-wrap: wrap;
+}
+.editor-preview-actions,
+.editor-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.editor-preview-actions {
+  margin-inline-start: auto;
+  justify-content: flex-end;
+  column-gap: 12px;
+}
+.editor-preview-actions button {
+  white-space: nowrap;
+}
+.canvas-toolbar output {
+  min-width: 4ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.canvas-toolbar button[aria-pressed='true'] {
+  background: var(--surface-soft);
+  color: var(--accent);
+}
+.text-viewport {
+  height: clamp(240px, 55vh, 620px);
+  overflow: auto;
+  scrollbar-width: none;
+  align-content: safe center;
+  touch-action: none;
+}
+.text-stage {
+  position: relative;
+  margin-inline: auto;
+  cursor: crosshair;
+}
+.text-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.text-viewport.pan-mode,
+.pan-mode .text-stage {
+  cursor: grab;
+}
+.text-viewport.panning,
+.panning .text-stage {
+  cursor: grabbing;
+}
+.text-selection {
+  position: absolute;
+  outline: 2px solid var(--accent);
+  box-shadow: 0 0 0 3px white;
+  pointer-events: none;
+}
+.text-stage.positioning-text {
+  cursor: move;
+}
+.pan-mode .text-stage.positioning-text {
+  cursor: grab;
+}
+.panning .text-stage.positioning-text {
+  cursor: grabbing;
+}
+.content-editor fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+#replacement {
+  width: 100%;
+  padding: 8px 10px;
+  min-height: 40px;
+  margin-bottom: 12px;
+}
+.content-editor select,
+.content-editor input[type='color'] {
+  display: block;
+  margin-top: 5px;
+}
+.content-editor input[type='color'] {
+  width: 100%;
+  height: 36px;
+}
+.image-editor :disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.font-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(72px, 32%);
+  gap: 8px;
+}
+.font-fields label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.text-format-toolbar,
+.alignment-options {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.text-format-toolbar {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.image-editor .editor-toolbar .editor-icon-button,
+.format-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: var(--editor-tool-size);
+  height: var(--editor-tool-size);
+  padding: 0;
+}
+.editor-icon-button svg,
+.format-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.format-toggle {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.format-toggle input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.format-toggle:has(input:checked) {
+  background: var(--surface-soft);
+  color: var(--accent);
+}
+.format-toggle:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.format-toggle:has(input:disabled) {
+  opacity: 0.55;
+  cursor: default;
+}
+.text-format-toolbar #ink {
+  min-height: var(--editor-tool-size);
+  width: var(--editor-tool-size);
+  height: var(--editor-tool-size);
+  margin: 0;
+  padding: 6px;
+}
+
+.content-editor {
+  margin-top: 14px;
+}
+
+@media (pointer: coarse) {
+  .image-editor {
+    --editor-tool-size: 40px;
+    --editor-action-size: 44px;
+  }
+}
+
+.weight-options {
+  display: flex;
+  gap: 4px;
+  margin-top: 10px;
+}
+.weight-options .format-toggle {
+  flex: 1;
+  width: auto;
+  font-size: 12px;
+}
+.weight-options .format-toggle:nth-child(2) {
+  font-weight: 500;
+}
+.weight-options .format-toggle:nth-child(3) {
+  font-weight: 700;
+}

@@ -68,6 +68,9 @@ select {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
+#main-content:focus {
+  outline: none;
+}
 [hidden] {
   display: none !important;
 }

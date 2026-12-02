@@ -51,24 +51,20 @@
   class="clipboard-detail"
   aria-labelledby="clipboard-detail-title"
 >
-  <div class="clipboard-detail-head">
-    <div>
-      <h2 id="clipboard-detail-title">条目详情</h2>
-      <p>查看和编辑完整内容，修改自动保存。</p>
+  <h2 id="clipboard-detail-title">编辑条目</h2>
+  <form class="clipboard-edit-form">
+    <textarea
+      id="clipboard-detail-text"
+      aria-label="条目完整内容"
+      spellcheck="false"
+      autofocus
+    ></textarea>
+    <p id="clipboard-detail-error" role="alert"></p>
+    <div class="clipboard-edit-actions">
+      <button id="clipboard-detail-cancel" type="button">取消</button>
+      <button type="submit">保存</button>
     </div>
-    <button
-      id="clipboard-detail-close"
-      class="clipboard-icon-button"
-      type="button"
-      aria-label="关闭详情"
-      title="关闭详情"
-    ></button>
-  </div>
-  <textarea
-    id="clipboard-detail-text"
-    aria-label="条目完整内容"
-    spellcheck="false"
-  ></textarea>
+  </form>
 </dialog>
 
 <dialog

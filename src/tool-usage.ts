@@ -12,6 +12,7 @@ export const toolIds = [
   'pdf',
   'image-crop',
   'image-compress',
+  'image-text',
   'timestamp',
   'diff',
   'regex',

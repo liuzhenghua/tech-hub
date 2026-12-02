@@ -26,6 +26,8 @@ export default defineConfig({
             'utilities',
             'image-crop',
             'image-compress',
+            'image-text',
+            'image-editor',
             'lan-transfer',
           ].map((name) => [
             name,
