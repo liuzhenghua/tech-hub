@@ -108,6 +108,13 @@ export async function renderDiagrams(
       startOnLoad: false,
       securityLevel: 'strict',
       theme: 'neutral',
+      flowchart: {
+        wrappingWidth: 250,
+        minNodeWidth: 0,
+        padding: 6,
+        nodeSpacing: 24,
+        rankSpacing: 18,
+      },
     });
     await mermaid.run({ nodes });
     if (isCurrent()) enhanceDiagrams(root, status);
