@@ -1,4 +1,35 @@
-import { createCopyFeedback } from './copy-feedback';
+import type { Mermaid } from 'mermaid';
+import type { FlowDB } from 'mermaid/dist/diagrams/flowchart/flowDb.js';
+
+export async function compactFlowchartSource(
+  mermaid: Mermaid,
+  source: string,
+): Promise<string> {
+  try {
+    if (!mermaid.detectType(source).startsWith('flowchart')) return source;
+    const diagram = await mermaid.mermaidAPI.getDiagramFromText(source);
+    const db = diagram.db as FlowDB;
+    const reservedIds = new Set([
+      ...db.getEdges().map(({ id }) => id),
+      ...db.getSubGraphs().map(({ id }) => id),
+    ]);
+    const decisions = [...db.getVertices().values()].filter(
+      ({ id, type }) =>
+        type === 'diamond' && /^[\w-]+$/.test(id) && !reservedIds.has(id),
+    );
+    if (!decisions.length) return source;
+    // Let Mermaid route edges around the shorter shapes before it draws the SVG.
+    const shapes = decisions.map(({ id }) => `${id}@{ shape: rounded }`);
+    return [
+      source,
+      ...shapes,
+      `class ${decisions.map(({ id }) => id).join(',')} compactDecision`,
+    ].join('\n');
+  } catch {
+    return source;
+  }
+}
+
 // Freeze computed presentation before moving SVG outside Mermaid's scoped container.
 function presentationClone(svg: SVGSVGElement) {
   const clone = svg.cloneNode(true) as SVGSVGElement;
@@ -11,6 +42,8 @@ function presentationClone(svg: SVGSVGElement) {
     'stroke-width',
     'stroke-opacity',
     'stroke-dasharray',
+    'rx',
+    'ry',
     'opacity',
     'color',
     'font-family',
@@ -176,7 +209,7 @@ async function enlarge(source: string) {
     const { default: mermaid } = await import('mermaid');
     const rendered = await mermaid.render(
       'preview-' + crypto.randomUUID(),
-      source,
+      await compactFlowchartSource(mermaid, source),
     );
     if (!dialog.isConnected) return;
     image.innerHTML = rendered.svg;
@@ -193,7 +226,6 @@ export function enhanceDiagrams(
   root: HTMLElement,
   status: (message: string, duration?: number) => void,
 ) {
-  const copyFeedback = createCopyFeedback();
   for (const diagram of root.querySelectorAll<HTMLElement>('.mermaid')) {
     const svg = diagram.querySelector('svg');
     if (!svg || diagram.parentElement!.classList.contains('diagram-frame'))
@@ -204,7 +236,12 @@ export function enhanceDiagrams(
     frame.append(diagram);
     const toolbar = document.createElement('div');
     toolbar.className = 'diagram-toolbar';
-    const action = (name: string, handler: () => void | Promise<void>) => {
+    const action = (
+      name: string,
+      handler: () => void | Promise<void>,
+      success?: string,
+      failure = '图表操作失败，请重试。',
+    ) => {
       const button = document.createElement('button');
       const paths = name.includes('放大')
         ? '<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M3 3l6 6m12-6-6 6M3 21l6-6m12 6-6-6"/>'
@@ -217,23 +254,32 @@ export function enhanceDiagrams(
       button.onclick = async () => {
         try {
           await handler();
-          if (name.startsWith('复制') && root.contains(button))
-            copyFeedback.show(button);
+          if (!root.contains(button)) return;
+          const menu = button.closest('details');
+          if (menu) {
+            if (document.activeElement === button)
+              menu.querySelector('summary')?.focus();
+            menu.open = false;
+          }
+          if (success) status(success);
         } catch {
-          status(
-            '操作失败：浏览器可能不支持图片剪贴板，请下载 SVG 或复制源码。',
-          );
+          if (root.contains(button)) status(failure);
         }
       };
       return button;
     };
     toolbar.append(
       action('⤢ 放大', () => enlarge(diagram.dataset.source || '')),
-      action('复制图片', async () => {
-        await navigator.clipboard.write([
-          new ClipboardItem({ 'image/png': pngBlob(svg) }),
-        ]);
-      }),
+      action(
+        '复制图片',
+        async () => {
+          await navigator.clipboard.write([
+            new ClipboardItem({ 'image/png': pngBlob(svg) }),
+          ]);
+        },
+        '已复制图表图片。',
+        '复制图片失败，请允许剪贴板访问，或下载 SVG。',
+      ),
     );
     const more = document.createElement('details');
     more.className = 'diagram-more';
@@ -244,13 +290,13 @@ export function enhanceDiagrams(
     summary.setAttribute('aria-label', '更多图表操作');
     more.append(
       summary,
-      action('复制源码', async () => {
-        await navigator.clipboard.writeText(diagram.dataset.source || '');
-      }),
-      action('下载 SVG', () => {
-        download(svg);
-        more.open = false;
-      }),
+      action(
+        '复制源码',
+        () => navigator.clipboard.writeText(diagram.dataset.source || ''),
+        '已复制 Mermaid 源码。',
+        '复制源码失败，请允许剪贴板访问后重试。',
+      ),
+      action('下载 SVG', () => download(svg), '已开始下载 SVG。'),
     );
     toolbar.append(more);
     frame.prepend(toolbar);

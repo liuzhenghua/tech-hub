@@ -1,4 +1,5 @@
 import { createCopyFeedback } from '../../copy-feedback';
+import { createToast } from '../../toast';
 import { setButtonLabel } from './button-label';
 import type { ToolDefinition, CryptoParameters } from './types';
 import { readState, writeState } from './storage';
@@ -60,9 +61,11 @@ export function mountEditor(
   ] as const;
   const field = (id: string) =>
     element<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(id);
+  const status = element('status');
+  const toast = createToast(status);
   const message = (text: string, error = false) => {
-    element('status').textContent = text;
-    element('status').classList.toggle('error', error);
+    status.classList.toggle('error', error);
+    toast.show(text);
   };
   const on = (
     node: EventTarget | null,
@@ -482,6 +485,7 @@ export function mountEditor(
   else if (tool.autoAction && input.value.trim()) void run(tool.autoAction);
   return () => {
     disposed = true;
+    toast.dispose();
     copyFeedback.dispose();
     treeCopyFeedback.dispose();
     revision++;

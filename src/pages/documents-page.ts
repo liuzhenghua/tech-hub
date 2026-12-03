@@ -5,6 +5,7 @@ import { createCatalog } from '../documents/catalog';
 import { createReader } from '../documents/reader';
 import { mountDocumentExport } from '../documents/export';
 import { mountBundleExport } from '../documents/bundle-export';
+import { createToast } from '../toast';
 
 import template from './documents-page.html?raw';
 import type { PageServices } from './types';
@@ -28,14 +29,9 @@ export function mountPage(
   let current = '',
     unlocking = 0,
     disposed = false;
-  let statusTimer: ReturnType<typeof setTimeout> | undefined;
-  const status = (text: string, duration = 0) => {
-    clearTimeout(statusTimer);
-    const node = element('status');
-    node.textContent = text;
-    node.classList.toggle('status-transient', Boolean(text && duration));
-    if (text && duration) statusTimer = setTimeout(() => status(''), duration);
-  };
+  const { show: status, dispose: disposeToast } = createToast(
+    element('status'),
+  );
   const reader = createReader(
     {
       body: element('document'),
@@ -182,7 +178,7 @@ export function mountPage(
   navigate();
   function dispose() {
     disposed = true;
-    clearTimeout(statusTimer);
+    disposeToast();
     unlocking++;
     events.abort();
     disposeExport();

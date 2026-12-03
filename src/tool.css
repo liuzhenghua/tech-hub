@@ -209,11 +209,11 @@
 .tool-page footer #hint:empty {
   display: none;
 }
-.tool-page #status {
+.tool-page #status:not(.toast) {
   margin: 0;
   min-height: 0;
 }
-.tool-page #status:empty {
+.tool-page #status:not(.toast):empty {
   display: none;
 }
 .tool-page #status.error {

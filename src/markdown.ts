@@ -4,7 +4,7 @@ import { renderMath } from './math';
 import DOMPurify from 'dompurify';
 import hljs from 'highlight.js/lib/common';
 import 'highlight.js/styles/github.css';
-import { enhanceDiagrams } from './diagrams';
+import { compactFlowchartSource, enhanceDiagrams } from './diagrams';
 export function markdownFragment(markdown: string) {
   const fragment = DOMPurify.sanitize(
     mathMarkdown.parse(markdown, { async: false }),
@@ -108,6 +108,20 @@ export async function renderDiagrams(
       startOnLoad: false,
       securityLevel: 'strict',
       theme: 'neutral',
+      themeCSS: `
+        .node:is([aria-roledescription^="flowchart"] *) > :is(rect, polygon, circle, ellipse, path) {
+          filter: none;
+        }
+        .node:is([aria-roledescription^="flowchart"] *).default > rect.basic {
+          rx: 8px;
+          ry: 8px;
+        }
+        .node.compactDecision:is([aria-roledescription^="flowchart"] *) > rect {
+          fill: #f7f8f5;
+          stroke: #909b91;
+          stroke-dasharray: 4 3;
+        }
+      `,
       flowchart: {
         wrappingWidth: 250,
         minNodeWidth: 0,
@@ -116,6 +130,13 @@ export async function renderDiagrams(
         rankSpacing: 18,
       },
     });
+    for (const node of nodes) {
+      node.textContent = await compactFlowchartSource(
+        mermaid,
+        node.dataset.source || '',
+      );
+    }
+    if (!isCurrent()) return;
     await mermaid.run({ nodes });
     if (isCurrent()) enhanceDiagrams(root, status);
   }

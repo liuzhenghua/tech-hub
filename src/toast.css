@@ -1,0 +1,28 @@
+.toast {
+  position: fixed;
+  inset-block-start: clamp(76px, 16dvh, 140px);
+  inset-inline: 0;
+  z-index: 100;
+  width: max-content;
+  max-width: min(32rem, calc(100% - 32px));
+  margin: 0 auto;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.toast:not(:empty) {
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius, 12px);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 5px 20px rgb(0 0 0 / 12%);
+}
+
+@media print {
+  .toast {
+    display: none;
+  }
+}

@@ -143,7 +143,6 @@ export function createReader(
         elements.body
           .querySelector(`[id="${CSS.escape(anchor)}"]`)
           ?.scrollIntoView();
-      status('');
     } catch (error) {
       if (id === generation)
         status(error instanceof Error ? error.message : String(error));
