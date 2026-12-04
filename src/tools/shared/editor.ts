@@ -26,6 +26,9 @@ export function mountEditor(
     variant = element<HTMLSelectElement>('crypto-variant');
   const preview = element<HTMLDivElement>('markdown-preview'),
     tree = element<HTMLDivElement>('json-tree');
+  const exportFormat =
+    root.querySelector<HTMLSelectElement>('#markdown-export');
+  let renderedRevision: number | undefined;
   let saved = readState(storageId);
   if (tool.separateOptionState) {
     const selected = tool.options.includes(saved.option || '')
@@ -129,6 +132,16 @@ export function mountEditor(
     const reuse = root.querySelector<HTMLButtonElement>('#reuse-output');
     if (reuse) reuse.disabled = !output.value;
     element<HTMLButtonElement>('copy').disabled = !output.value;
+    if (exportFormat) {
+      const ready = renderedRevision === revision && !!input.value.trim();
+      exportFormat.disabled = !input.value.trim();
+      exportFormat.querySelector<HTMLOptionElement>(
+        'option[value="html"]',
+      )!.disabled = !ready;
+      exportFormat.querySelector<HTMLOptionElement>(
+        'option[value="pdf"]',
+      )!.disabled = !ready;
+    }
   }
   function clear() {
     treeCopyFeedback.resetAll();
@@ -148,7 +161,10 @@ export function mountEditor(
         if (disposed || token !== revision) return;
         await renderMarkdown(preview, value, message);
         if (token === revision && !disposed) {
-          output.value = DOMPurify.sanitize(await marked.parse(value));
+          output.value = DOMPurify.sanitize(
+            marked.parse(value, { async: false }),
+          );
+          renderedRevision = token;
           view();
           persist();
         }

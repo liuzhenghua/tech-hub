@@ -7,6 +7,8 @@
     <title>Markdown 预览</title>
     <link rel="stylesheet" href="../../style.css" />
     <link rel="stylesheet" href="../../tool.css" />
+    <link rel="stylesheet" href="./preview.css" />
+    <link rel="stylesheet" href="./print.css" />
   </head>
   <body class="tool-page" data-tool="markdown">
     <main>
@@ -126,6 +128,12 @@
                 <button id="collapse-all">全部折叠</button>
               </div>
               <button id="copy">复制结果</button>
+              <select id="markdown-export" aria-label="导出格式" disabled>
+                <option value="" selected disabled>导出</option>
+                <option value="html">HTML</option>
+                <option value="pdf">PDF（打印）</option>
+                <option value="md">Markdown</option>
+              </select>
             </div>
           </div>
           <textarea
@@ -134,7 +142,14 @@
             spellcheck="false"
             placeholder="HTML 源码会显示在这里"
           ></textarea>
-          <div id="markdown-preview" class="markdown-body" hidden></div>
+          <div class="markdown-reading-pane">
+            <div id="markdown-preview" class="markdown-body" hidden></div>
+            <nav
+              class="page-outline preview-outline"
+              aria-label="本页目录"
+              hidden
+            ></nav>
+          </div>
           <div
             id="json-tree"
             class="json-tree"

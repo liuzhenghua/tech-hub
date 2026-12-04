@@ -122,7 +122,8 @@ export function createReader(
         for (const heading of headings) {
           const button = document.createElement('button');
           button.textContent = heading.textContent;
-          button.className = heading.tagName === 'H3' ? 'outline-child' : '';
+          button.className = 'outline-entry';
+          if (heading.tagName === 'H3') button.classList.add('outline-child');
           button.onclick = () => heading.scrollIntoView({ block: 'start' });
           elements.outline.append(button);
         }

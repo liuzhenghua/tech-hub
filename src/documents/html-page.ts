@@ -28,12 +28,28 @@ hr { border: 0; border-top: 1px solid #d9ded6; }
 .hljs-number, .hljs-literal, .hljs-attr { color: #005cc5; }
 .hljs-title, .hljs-section { color: #6f42c1; }
 .hljs-type, .hljs-built_in { color: #e36209; }
+.export-layout { display: grid; grid-template-columns: minmax(0, 960px); justify-content: center; gap: 20px; }
+.export-layout > main { width: 100%; margin: 0; }
+.export-outline { --line: #d9ded6; --muted: #5f6d63; --accent: #2d654a; padding-block: 14px; overflow: auto; scrollbar-width: thin; }
+main :target { scroll-margin-top: 16px; }
+@media screen and (min-width: 800px) {
+  .export-layout { grid-template-columns: minmax(0, 960px) 220px; }
+  .export-outline { position: sticky; top: 16px; max-height: calc(100dvh - 32px); align-self: start; }
+}
+@media screen and (max-width: 799px) {
+  .export-outline { grid-row: 1; max-height: 35vh; }
+}
+@media print { .export-layout { display: block; } .export-outline { display: none; } }
 [hidden] { display: none !important; }
 @media print { :root { background: white; } body, main { padding: 0; } main { max-width: none; border: 0; } pre { white-space: pre-wrap; } img, .mermaid { break-inside: avoid; } }
 `;
 
 /** content must be sanitized rendered markup with all resources already embedded. */
-export function htmlPage(title: string, content: string) {
+export function htmlPage(
+  title: string,
+  content: string,
+  outline?: { markup: string; styles: string },
+) {
   const escapedTitle = title.replace(
     /[&<>"']/g,
     (char) =>
@@ -41,6 +57,9 @@ export function htmlPage(title: string, content: string) {
         char
       ]!,
   );
+  const body = outline
+    ? `<div class="export-layout"><main>${content}</main>${outline.markup}</div>`
+    : `<main>${content}</main>`;
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -49,8 +68,8 @@ export function htmlPage(title: string, content: string) {
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>${escapedTitle}</title>
-<style>${styles}</style>
+<style>${styles}${outline?.styles ?? ''}</style>
 </head>
-<body><main>${content}</main></body>
+<body>${body}</body>
 </html>`;
 }

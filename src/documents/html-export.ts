@@ -1,4 +1,4 @@
-import DOMPurify from 'dompurify';
+import { sanitizeExportMarkup } from '../export-markup';
 import { encodeBytes } from '../tools/shared/bytes';
 import { htmlPage } from './html-page';
 import { offlineMath } from '../math';
@@ -62,28 +62,7 @@ export async function exportDocumentHtml(
         node.removeAttribute(attribute.name);
     }
   }
-  const content = DOMPurify.sanitize(clone.innerHTML, {
-    ADD_TAGS: ['foreignObject'],
-    // Mermaid flowchart labels are HTML children inside SVG foreignObject elements.
-    HTML_INTEGRATION_POINTS: { foreignobject: true, 'annotation-xml': true },
-    FORBID_TAGS: [
-      'script',
-      'iframe',
-      'object',
-      'embed',
-      'link',
-      'meta',
-      'base',
-      'form',
-      'input',
-      'button',
-      'video',
-      'audio',
-      'source',
-    ],
-    FORBID_ATTR: ['srcset'],
-  });
-  return htmlPage(title, content);
+  return htmlPage(title, sanitizeExportMarkup(clone.innerHTML));
 }
 
 type Snapshot = () => { path: string; markdown: string } | null;

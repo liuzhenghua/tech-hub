@@ -1,0 +1,75 @@
+.preview-outline {
+  display: none;
+}
+
+@media screen {
+  .markdown-reading-pane {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .markdown-reading-pane:has(#markdown-preview[hidden]) {
+    display: none;
+  }
+
+  .markdown-reading-pane #markdown-preview {
+    min-width: 0;
+    overflow: visible;
+  }
+
+  .tool-page .preview-expanded #markdown-preview {
+    max-width: 960px;
+    margin-inline: auto;
+    padding: 32px 24px;
+  }
+
+  .preview-expanded .preview-outline:not([hidden]) {
+    display: block;
+    padding: 16px 24px;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+}
+
+@media screen and (min-width: 800px) {
+  .preview-expanded .markdown-reading-pane:has(.preview-outline:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 960px) 220px;
+    justify-content: center;
+    align-content: start;
+    column-gap: 32px;
+    padding: 32px;
+    container-type: size;
+  }
+
+  .tool-page
+    .preview-expanded
+    .markdown-reading-pane:has(.preview-outline:not([hidden]))
+    #markdown-preview {
+    margin: 0;
+    padding: 0;
+  }
+
+  .preview-expanded .preview-outline:not([hidden]) {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    max-height: 100cqh;
+    padding: 0;
+  }
+}
+
+@media screen and (max-width: 799px) {
+  .preview-expanded .markdown-reading-pane:has(.preview-outline:not([hidden])) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .preview-expanded .preview-outline:not([hidden]) {
+    order: -1;
+    flex: none;
+    max-height: 28dvh;
+    border-bottom: 1px solid var(--line);
+  }
+}

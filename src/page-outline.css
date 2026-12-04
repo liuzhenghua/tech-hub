@@ -1,0 +1,37 @@
+.page-outline > strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.page-outline > .outline-entry {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  text-align: start;
+  text-decoration: none;
+  border: 0;
+  border-inline-start: 1px solid var(--line);
+  border-radius: 0;
+  padding: 5px 12px;
+  padding-inline-start: calc(12px + var(--outline-indent, 0px));
+  color: var(--muted);
+  background: transparent;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.page-outline > .outline-entry:is(:hover, :focus-visible) {
+  color: var(--accent);
+  border-inline-start-color: var(--accent);
+}
+
+.page-outline > .outline-entry:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.page-outline > .outline-child {
+  --outline-indent: 10px;
+}

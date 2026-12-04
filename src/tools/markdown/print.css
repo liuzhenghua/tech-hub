@@ -1,0 +1,58 @@
+@media print {
+  @page markdown-document {
+    margin: 16mm;
+  }
+
+  .tool-page main,
+  .tool-page .editors,
+  .tool-page .editor:has(#markdown-preview),
+  .tool-page .markdown-reading-pane,
+  .tool-page #markdown-preview[hidden],
+  .tool-page #markdown-preview {
+    display: block !important;
+    position: static;
+    height: auto;
+    min-height: 0;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+  }
+
+  .tool-page main > :not(.editors),
+  .tool-page .editor:not(:has(#markdown-preview)),
+  .tool-page .editor:has(#markdown-preview) > :not(.markdown-reading-pane),
+  .tool-page #markdown-preview button,
+  .tool-page #markdown-preview .diagram-toolbar {
+    display: none !important;
+  }
+
+  #markdown-preview {
+    font-size: 11pt;
+  }
+
+  #markdown-preview pre {
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  #markdown-preview table {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+    overflow-wrap: anywhere;
+  }
+
+  #markdown-preview :is(h1, h2, h3, h4, h5, h6) {
+    break-after: avoid;
+  }
+
+  #markdown-preview :is(tr, .mermaid) {
+    break-inside: avoid;
+  }
+
+  .tool-page {
+    page: markdown-document;
+  }
+}

@@ -1,3 +1,5 @@
+@import './page-outline.css';
+
 /* Design tokens */
 :root {
   color-scheme: light;
@@ -579,32 +581,6 @@ article {
   overflow: auto;
   scrollbar-width: thin;
 }
-#outline strong {
-  display: block;
-  font-size: 13px;
-  margin-bottom: 12px;
-}
-#outline button {
-  display: block;
-  width: 100%;
-  text-align: left;
-  border: 0;
-  border-left: 1px solid var(--line);
-  border-radius: 0;
-  padding: 5px 12px;
-  color: var(--muted);
-  background: transparent;
-  font-size: 13px;
-  line-height: 1.6;
-}
-#outline button:hover {
-  color: var(--accent);
-  border-left-color: var(--accent);
-}
-#outline .outline-child {
-  padding-left: 22px;
-}
-
 /* Rendered Markdown, scoped to avoid affecting the shell */
 :is(#document, .markdown-body) {
   overflow-wrap: anywhere;
