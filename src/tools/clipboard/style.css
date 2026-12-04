@@ -158,32 +158,19 @@
 .clipboard-entry .clipboard-icon-button {
   width: 34px;
   height: 34px;
+  min-height: 34px;
   padding: 7px;
   background: transparent;
   color: var(--muted);
 }
-.clipboard-icon-button:hover {
+.clipboard-entry .clipboard-icon-button:hover,
+.clipboard-entry .clipboard-icon-button[data-copy-feedback] {
   background: var(--surface-soft);
   color: var(--accent);
 }
 .clipboard-entry .clipboard-delete:hover {
   background: #fff0ed;
   color: #a23b30;
-}
-.clipboard-entry .clipboard-edit,
-.clipboard-entry .clipboard-copy {
-  font-size: 12px;
-  background: var(--surface-soft);
-  color: var(--accent);
-}
-.clipboard-entry .clipboard-copy {
-  min-width: 78px;
-  margin-left: 4px;
-}
-.clipboard-entry .clipboard-edit:hover,
-.clipboard-entry .clipboard-copy:hover {
-  background: var(--accent);
-  color: var(--surface);
 }
 #clipboard-empty {
   border: 1px dashed var(--line);
@@ -280,10 +267,6 @@
   .clipboard-entry {
     padding: 8px 10px;
     gap: 2px;
-  }
-  .clipboard-entry .clipboard-copy {
-    padding: 7px;
-    margin-left: 0;
   }
   .clipboard-detail {
     padding: 16px;

@@ -44,6 +44,18 @@ export function mountClipboard(root: HTMLElement): () => void {
     element.addEventListener('click', action);
     return element;
   }
+  function iconButton(
+    name: Parameters<typeof icon>[0],
+    label: string,
+    action: (element: HTMLButtonElement) => void,
+  ) {
+    const element = button('', () => action(element));
+    element.className = 'clipboard-icon-button';
+    element.title = label;
+    element.setAttribute('aria-label', label);
+    element.append(icon(name));
+    return element;
+  }
   async function copy(entry: ClipboardEntry, button: HTMLButtonElement) {
     try {
       await navigator.clipboard.writeText(entry.text);
@@ -58,7 +70,7 @@ export function mountClipboard(root: HTMLElement): () => void {
     const text = document.createElement('span');
     text.className = 'clipboard-entry-preview';
     text.textContent = entry.text || '空条目';
-    const edit = button('编辑', () =>
+    const edit = iconButton('edit', '编辑条目', () =>
       details.show(entry.text, (value) => {
         if (!activeCategory(state).entries.includes(entry))
           throw Error('条目已更新，请取消后重新打开编辑。');
@@ -74,8 +86,7 @@ export function mountClipboard(root: HTMLElement): () => void {
         message('条目已保存');
       }),
     );
-    edit.className = 'clipboard-edit';
-    const remove = button('', () => {
+    const remove = iconButton('trash', '删除条目', () => {
       const category = activeCategory(state);
       category.entries = category.entries.filter(
         (item) => item.id !== entry.id,
@@ -83,14 +94,12 @@ export function mountClipboard(root: HTMLElement): () => void {
       persist();
       render();
     });
-    remove.className = 'clipboard-icon-button clipboard-delete';
-    remove.title = '删除条目';
-    remove.setAttribute('aria-label', '删除条目');
-    remove.append(icon('trash'));
-    const copyButton = button('复制', () => void copy(entry, copyButton));
-    copyButton.setAttribute('aria-label', '复制条目');
-    copyButton.className = 'clipboard-copy';
-    copyButton.prepend(icon('copy'));
+    remove.classList.add('clipboard-delete');
+    const copyButton = iconButton(
+      'copy',
+      '复制条目',
+      (element) => void copy(entry, element),
+    );
     row.append(text, edit, remove, copyButton);
     return row;
   }
