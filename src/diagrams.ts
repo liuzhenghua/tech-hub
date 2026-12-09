@@ -102,33 +102,31 @@ function svgBlob(svg: SVGSVGElement) {
   });
 }
 async function pngBlob(diagram: SVGSVGElement | HTMLImageElement) {
+  // A data URL keeps Mermaid's SVG foreignObject labels readable by the canvas.
   const url =
     diagram instanceof SVGSVGElement
-      ? URL.createObjectURL(svgBlob(diagram))
+      ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(await svgBlob(diagram).text())}`
       : diagram.src;
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    const ratio = Math.min(2, 4096 / Math.max(image.width, image.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(image.width * ratio));
-    canvas.height = Math.max(1, Math.round(image.height * ratio));
-    const context = canvas.getContext('2d');
-    if (!context) throw Error('当前浏览器无法创建图片画布');
-    context.fillStyle = '#fff';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob(
-        (blob) => (blob ? resolve(blob) : reject(Error('无法生成图片'))),
-        'image/png',
-      ),
-    );
-  } finally {
-    if (diagram instanceof SVGSVGElement) URL.revokeObjectURL(url);
-  }
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  const ratio = Math.min(2, 4096 / Math.max(image.width, image.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(image.width * ratio));
+  canvas.height = Math.max(1, Math.round(image.height * ratio));
+  const context = canvas.getContext('2d');
+  if (!context) throw Error('当前浏览器无法创建图片画布');
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(Error('无法生成图片'))),
+      'image/png',
+    ),
+  );
 }
+
 async function download(diagram: SVGSVGElement | HTMLImageElement) {
   const blob =
     diagram instanceof SVGSVGElement
@@ -245,6 +243,7 @@ function sourceToggle(
   frame: HTMLElement,
   diagram: HTMLElement,
   source: string,
+  copyButton: HTMLButtonElement,
 ) {
   const panel = document.createElement('pre');
   panel.id = 'diagram-source-' + crypto.randomUUID();
@@ -272,6 +271,8 @@ function sourceToggle(
     frame.classList.toggle('diagram-source-active', showSource);
     toggle.title = showSource ? '查看渲染图' : '查看源码';
     toggle.setAttribute('aria-pressed', String(showSource));
+    copyButton.title = showSource ? '复制源码' : '复制图片';
+    copyButton.setAttribute('aria-label', copyButton.title);
   };
   return toggle;
 }
@@ -298,7 +299,6 @@ export function enhanceDiagrams(
       name: string,
       handler: () => void | Promise<void>,
       success?: string,
-      failure = '图表操作失败，请重试。',
     ) => {
       const button = document.createElement('button');
       const paths = name.includes('放大')
@@ -321,24 +321,34 @@ export function enhanceDiagrams(
           }
           if (success) status(success);
         } catch {
-          if (root.contains(button)) status(failure);
+          if (root.contains(button)) status('图表操作失败，请重试。');
         }
       };
       return button;
     };
-    toolbar.append(
-      sourceToggle(frame, diagram, source),
-      action('⤢ 放大', () => enlarge(source, image)),
-      action(
-        '复制图片',
-        async () => {
+    const copyButton = action('复制图片', async () => {
+      const sourceMode = frame.classList.contains('diagram-source-active');
+      try {
+        if (sourceMode) await navigator.clipboard.writeText(source);
+        else
           await navigator.clipboard.write([
             new ClipboardItem({ 'image/png': pngBlob(graphic) }),
           ]);
-        },
-        '已复制图表图片。',
-        '复制图片失败，请允许剪贴板访问，或下载 SVG。',
-      ),
+        if (root.contains(copyButton))
+          status(sourceMode ? '已复制图表源码。' : '已复制图表图片。');
+      } catch {
+        if (root.contains(copyButton))
+          status(
+            sourceMode
+              ? '复制源码失败，请允许剪贴板访问后重试。'
+              : '复制图片失败，请允许剪贴板访问，或下载 SVG。',
+          );
+      }
+    });
+    toolbar.append(
+      sourceToggle(frame, diagram, source, copyButton),
+      action('⤢ 放大', () => enlarge(source, image)),
+      copyButton,
     );
     const more = document.createElement('details');
     more.className = 'diagram-more';
@@ -349,12 +359,6 @@ export function enhanceDiagrams(
     summary.setAttribute('aria-label', '更多图表操作');
     more.append(
       summary,
-      action(
-        '复制源码',
-        () => navigator.clipboard.writeText(source),
-        image ? '已复制 D2 源码。' : '已复制 Mermaid 源码。',
-        '复制源码失败，请允许剪贴板访问后重试。',
-      ),
       action('下载 SVG', () => download(graphic), '已开始下载 SVG。'),
     );
     toolbar.append(more);

@@ -1027,9 +1027,6 @@ body > header {
   padding: 7px 12px;
   box-shadow: 0 5px 15px #243b2815;
 }
-.diagram-more > button + button {
-  top: 69px;
-}
 .diagram-frame .mermaid {
   padding: 18px;
 }

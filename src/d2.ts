@@ -1,5 +1,10 @@
 import { encodeBytes } from './tools/shared/bytes';
-import type { CompileOptions, CompileResponse, D2 } from '@d2lang/d2';
+import type {
+  Attributes,
+  CompileOptions,
+  CompileResponse,
+  D2,
+} from '@d2lang/d2';
 
 const renderOptions = {
   pad: 12,
@@ -14,47 +19,49 @@ const compactSpacing = [
   'vars.d2-config.data.elk-padding: "[top=32,left=20,bottom=18,right=20]"',
 ].join('\n');
 
+const componentFill = '#F4F4F2';
+const layerFill = '#F9F9F7';
+
 const neutralPalette = {
   n1: '#242C29',
   n2: '#5F6D63',
   b1: '#727772',
-  b4: '#F4F5F3',
-  b5: '#EEEEEC',
-  b6: '#FAFAF9',
+  b4: layerFill,
+  b5: componentFill,
+  b6: componentFill,
   aa4: '#E6E8E4',
-  aa5: '#EEEEEC',
+  aa5: componentFill,
   ab4: '#E6E8E4',
-  ab5: '#EEEEEC',
+  ab5: componentFill,
 };
 
-function layerDefaults(id: string, graph: CompileResponse['graph']) {
-  const attributes = graph.objects.find(
-    (object) => object?.id === id,
-  )?.attributes;
-  const style = attributes?.style;
+function layerDefaults(id: string, attributes: Attributes, neutral: boolean) {
+  const { style } = attributes;
   return [
-    !attributes?.labelPosition && `${id}.label.near: top-left`,
+    !attributes.labelPosition && `${id}.label.near: top-left`,
     !style?.fontSize && `${id}.style.font-size: 15`,
-    !style?.fill && graph.theme?.id === 1 && `${id}.style.fill: "#F8F9F7"`,
-    !style?.stroke && graph.theme?.id === 1 && `${id}.style.stroke: "#D6DAD4"`,
+    !style?.fontColor && neutral && `${id}.style.font-color: "#59635D"`,
+    !style?.fill && neutral && `${id}.style.fill: "${layerFill}"`,
+    !style?.stroke && neutral && `${id}.style.stroke: "#D6DAD4"`,
     !style?.strokeWidth && `${id}.style.stroke-width: 1`,
     !style?.borderRadius && `${id}.style.border-radius: 8`,
   ].filter(Boolean);
 }
 
-function compactComponents({ diagram, graph }: CompileResponse) {
+function compactShapes({ diagram, graph }: CompileResponse) {
   const containers = new Set(
     diagram.shapes.map(({ id }) => id.slice(0, id.lastIndexOf('.'))),
   );
   return diagram.shapes.flatMap(({ id, type, height }) => {
-    if (containers.has(id) || !/^[a-z][\w-]*(\.[a-z][\w-]*)+$/i.test(id))
-      return [];
+    if (!/^[a-z][\w-]*(\.[a-z][\w-]*)*$/i.test(id)) return [];
     if (type !== 'rectangle' && type !== 'cylinder') return [];
     const name = id.slice(id.lastIndexOf('.') + 1);
     const matches = graph.objects.filter((object) => object?.id === name);
     if (matches.length !== 1) return [];
     const attributes = matches[0]?.attributes;
     if (!attributes || attributes.language) return [];
+    if (containers.has(id))
+      return layerDefaults(id, attributes, graph.theme?.id === 1);
     const targetHeight = Math.max(
       type === 'cylinder' ? 72 : 42,
       attributes.labelDimensions.height + (type === 'cylinder' ? 28 : 16),
@@ -84,14 +91,15 @@ function compactLayers({ diagram, graph }: CompileResponse) {
   )
     return '';
 
-  const layers = diagram.shapes.filter(({ id }) => !id.includes('.'));
+  const topLevel = diagram.shapes.filter(({ id }) => !id.includes('.'));
+  const layers = topLevel.filter(({ id }) =>
+    diagram.shapes.some((shape) => shape.id.startsWith(id + '.')),
+  );
   if (
+    layers.length !== topLevel.length ||
     layers.length < 2 ||
     layers.some(
-      ({ id, type }) =>
-        type !== 'rectangle' ||
-        !/^[a-z][\w-]*$/i.test(id) ||
-        !diagram.shapes.some((shape) => shape.id.startsWith(id + '.')),
+      ({ id, type }) => type !== 'rectangle' || !/^[a-z][\w-]*$/i.test(id),
     )
   )
     return '';
@@ -110,9 +118,9 @@ function compactLayers({ diagram, graph }: CompileResponse) {
     ),
   );
   if (
-    !layers
+    !topLevel
       .slice(1)
-      .every(({ id }, i) => transitions.has(`${layers[i].id}:${id}`))
+      .every(({ id }, i) => transitions.has(`${topLevel[i].id}:${id}`))
   )
     return '';
 
@@ -120,25 +128,116 @@ function compactLayers({ diagram, graph }: CompileResponse) {
   return [
     'grid-columns: 1',
     'vertical-gap: 24',
-    ...layers.flatMap(({ id }) => [
-      `${id}.width: ${width}`,
-      ...layerDefaults(id, graph),
-    ]),
+    ...layers.map(({ id }) => `${id}.width: ${width}`),
   ].join('\n');
+}
+
+function alignMixedContainers({ diagram, graph }: CompileResponse) {
+  const root = graph.root?.attributes;
+  if (root?.gridRows || root?.gridColumns) return;
+  if (root?.direction?.value && root.direction.value !== 'down') return;
+  const topLevel = diagram.shapes.filter(({ id }) => !id.includes('.'));
+  const containers = topLevel.filter(
+    ({ id, type }) =>
+      type === 'rectangle' &&
+      diagram.shapes.some((shape) => shape.id.startsWith(id + '.')),
+  );
+  if (containers.length < 2 || containers.length === topLevel.length) return;
+  const ids = new Set(containers.map(({ id }) => id));
+  if (diagram.connections.some(({ src, dst }) => ids.has(src) || ids.has(dst)))
+    return;
+  if (
+    graph.objects.some(
+      (object) => object && ids.has(object.id) && object.attributes.width,
+    )
+  )
+    return;
+
+  // Keep the routed edges and children in place. Only align vertically disjoint boxes.
+  const ordered = containers.toSorted((a, b) => a.pos.y - b.pos.y);
+  if (
+    ordered
+      .slice(1)
+      .some((box, i) => ordered[i].pos.y + ordered[i].height > box.pos.y)
+  )
+    return;
+  const left = Math.min(...containers.map(({ pos }) => pos.x));
+  const right = Math.max(...containers.map(({ pos, width }) => pos.x + width));
+  if (
+    topLevel.some(
+      ({ id, pos, width, height }) =>
+        !ids.has(id) &&
+        pos.x < right &&
+        pos.x + width > left &&
+        containers.some(
+          (box) => pos.y < box.pos.y + box.height && pos.y + height > box.pos.y,
+        ),
+    )
+  )
+    return;
+  for (const box of containers) {
+    box.pos.x = left;
+    box.width = right - left;
+  }
+}
+
+function clearLabelCorners({ diagram }: CompileResponse) {
+  for (const edge of diagram.connections) {
+    if (
+      !edge.label ||
+      edge.labelPosition !== 'INSIDE_MIDDLE_CENTER' ||
+      edge.isCurve ||
+      edge.route.length < 3 ||
+      edge.route.some((point) => !point)
+    )
+      continue;
+    let length = 0;
+    const segments = edge.route.slice(1).map((end, i) => {
+      const start = edge.route[i];
+      const dx = end.x - start.x;
+      const dy = end.y - start.y;
+      const size = Math.hypot(dx, dy);
+      const segment = { offset: length, size, dx, dy };
+      length += size;
+      return segment;
+    });
+    const middle = length / 2;
+    const segment = segments.find(
+      ({ offset, size }) => middle >= offset && middle <= offset + size,
+    );
+    if (!segment || segment.dy !== 0 || segment.size < edge.labelWidth + 16)
+      continue;
+    const clearance = Math.min(
+      middle - segment.offset,
+      segment.offset + segment.size - middle,
+    );
+    if (clearance >= edge.labelWidth / 2 + 8) continue;
+
+    // Place the label above the straight segment, clear of both bends.
+    edge.labelPosition = segment.dx > 0 ? 'UNLOCKED_TOP' : 'UNLOCKED_BOTTOM';
+    edge.labelPercentage = (segment.offset + segment.size / 2) / length;
+  }
 }
 
 async function renderDiagram(engine: D2, source: string) {
   const themed = `vars.d2-config.theme: 1\n${source}`;
   let compiled = await engine.compile(themed, renderOptions);
   const layout = compactLayers(compiled);
-  if (layout) {
+  const styles = compactShapes(compiled);
+  const hasContainers = compiled.diagram.shapes.some(({ id }) =>
+    id.includes('.'),
+  );
+  const useCompactElk = hasContainers && !compiled.diagram.config?.layoutEngine;
+  if (layout || styles.length) {
     try {
       compiled = await engine.compile(
-        [compactSpacing, themed, layout, ...compactComponents(compiled)].join(
+        [useCompactElk ? compactSpacing : '', themed, layout, ...styles].join(
           '\n',
         ),
-        { ...renderOptions, layout: 'elk' },
+        { ...renderOptions, ...(useCompactElk && { layout: 'elk' }) },
       );
+      if (useCompactElk && !layout) alignMixedContainers(compiled);
+      if (useCompactElk) clearLabelCorners(compiled);
     } catch {
       // Fall back to the successfully compiled authored layout.
     }
