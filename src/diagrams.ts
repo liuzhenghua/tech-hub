@@ -1,5 +1,6 @@
 import type { Mermaid } from 'mermaid';
 import type { FlowDB } from 'mermaid/dist/diagrams/flowchart/flowDb.js';
+import DOMPurify from 'dompurify';
 
 export async function compactFlowchartSource(
   mermaid: Mermaid,
@@ -100,8 +101,11 @@ function svgBlob(svg: SVGSVGElement) {
     type: 'image/svg+xml;charset=utf-8',
   });
 }
-async function pngBlob(svg: SVGSVGElement) {
-  const url = URL.createObjectURL(svgBlob(svg));
+async function pngBlob(diagram: SVGSVGElement | HTMLImageElement) {
+  const url =
+    diagram instanceof SVGSVGElement
+      ? URL.createObjectURL(svgBlob(diagram))
+      : diagram.src;
   try {
     const image = new Image();
     image.src = url;
@@ -122,18 +126,29 @@ async function pngBlob(svg: SVGSVGElement) {
       ),
     );
   } finally {
-    URL.revokeObjectURL(url);
+    if (diagram instanceof SVGSVGElement) URL.revokeObjectURL(url);
   }
 }
-function download(svg: SVGSVGElement) {
-  const url = URL.createObjectURL(svgBlob(svg));
+async function download(diagram: SVGSVGElement | HTMLImageElement) {
+  const blob =
+    diagram instanceof SVGSVGElement
+      ? svgBlob(diagram)
+      : new Blob(
+          [
+            DOMPurify.sanitize(await (await fetch(diagram.src)).text(), {
+              USE_PROFILES: { svg: true, svgFilters: true },
+            }),
+          ],
+          { type: 'image/svg+xml;charset=utf-8' },
+        );
+  const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
   link.download = 'diagram.svg';
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-async function enlarge(source: string) {
+async function enlarge(source: string, renderedImage?: HTMLImageElement) {
   const dialog = document.createElement('dialog');
   dialog.className = 'diagram-dialog';
   const bar = document.createElement('div');
@@ -205,6 +220,10 @@ async function enlarge(source: string) {
     if (event.target === dialog) dialog.close();
   };
   dialog.showModal();
+  if (renderedImage) {
+    image.append(renderedImage.cloneNode());
+    return;
+  }
   try {
     const { default: mermaid } = await import('mermaid');
     const rendered = await mermaid.render(
@@ -222,18 +241,57 @@ async function enlarge(source: string) {
     image.textContent = '图表预览加载失败，请关闭后重试。';
   }
 }
+function sourceToggle(
+  frame: HTMLElement,
+  diagram: HTMLElement,
+  source: string,
+) {
+  const panel = document.createElement('pre');
+  panel.id = 'diagram-source-' + crypto.randomUUID();
+  panel.className = 'diagram-source';
+  panel.hidden = true;
+  panel.tabIndex = 0;
+  panel.setAttribute('aria-label', '图表源码');
+  const code = document.createElement('code');
+  code.textContent = source;
+  panel.append(code);
+  frame.append(panel);
+  diagram.classList.add('diagram-rendered');
+
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.innerHTML =
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18"/></svg>';
+  toggle.title = '查看源码';
+  toggle.setAttribute('aria-label', '源码模式');
+  toggle.setAttribute('aria-pressed', 'false');
+  toggle.setAttribute('aria-controls', panel.id);
+  toggle.onclick = () => {
+    const showSource = panel.hidden === true;
+    panel.hidden = !showSource;
+    frame.classList.toggle('diagram-source-active', showSource);
+    toggle.title = showSource ? '查看渲染图' : '查看源码';
+    toggle.setAttribute('aria-pressed', String(showSource));
+  };
+  return toggle;
+}
+
 export function enhanceDiagrams(
   root: HTMLElement,
   status: (message: string, duration?: number) => void,
 ) {
-  for (const diagram of root.querySelectorAll<HTMLElement>('.mermaid')) {
-    const svg = diagram.querySelector('svg');
-    if (!svg || diagram.parentElement!.classList.contains('diagram-frame'))
+  for (const diagram of root.querySelectorAll<HTMLElement>(
+    '.mermaid, img.d2-diagram',
+  )) {
+    const image = diagram instanceof HTMLImageElement ? diagram : undefined;
+    const graphic = image ?? diagram.querySelector('svg');
+    if (!graphic || diagram.parentElement!.classList.contains('diagram-frame'))
       continue;
     const frame = document.createElement('div');
     frame.className = 'diagram-frame';
     diagram.replaceWith(frame);
     frame.append(diagram);
+    const source = diagram.dataset.source || '';
     const toolbar = document.createElement('div');
     toolbar.className = 'diagram-toolbar';
     const action = (
@@ -269,12 +327,13 @@ export function enhanceDiagrams(
       return button;
     };
     toolbar.append(
-      action('⤢ 放大', () => enlarge(diagram.dataset.source || '')),
+      sourceToggle(frame, diagram, source),
+      action('⤢ 放大', () => enlarge(source, image)),
       action(
         '复制图片',
         async () => {
           await navigator.clipboard.write([
-            new ClipboardItem({ 'image/png': pngBlob(svg) }),
+            new ClipboardItem({ 'image/png': pngBlob(graphic) }),
           ]);
         },
         '已复制图表图片。',
@@ -292,11 +351,11 @@ export function enhanceDiagrams(
       summary,
       action(
         '复制源码',
-        () => navigator.clipboard.writeText(diagram.dataset.source || ''),
-        '已复制 Mermaid 源码。',
+        () => navigator.clipboard.writeText(source),
+        image ? '已复制 D2 源码。' : '已复制 Mermaid 源码。',
         '复制源码失败，请允许剪贴板访问后重试。',
       ),
-      action('下载 SVG', () => download(svg), '已开始下载 SVG。'),
+      action('下载 SVG', () => download(graphic), '已开始下载 SVG。'),
     );
     toolbar.append(more);
     frame.prepend(toolbar);

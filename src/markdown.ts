@@ -94,18 +94,15 @@ export async function renderDiagrams(
   isCurrent: () => boolean = () => true,
 ) {
   const results = await Promise.allSettled([
-    renderMermaid(root, status, isCurrent),
+    renderMermaid(root, isCurrent),
     renderD2(root, status, isCurrent),
   ]);
+  if (isCurrent()) enhanceDiagrams(root, status);
   if (isCurrent() && results.some(({ status }) => status === 'rejected'))
     status('部分图表无法渲染，请检查图表源码后重试。');
 }
 
-async function renderMermaid(
-  root: HTMLElement,
-  status: (message: string) => void,
-  isCurrent: () => boolean,
-) {
+async function renderMermaid(root: HTMLElement, isCurrent: () => boolean) {
   const nodes = [];
   for (const code of root.querySelectorAll('code.language-mermaid')) {
     const node = document.createElement('div');
@@ -153,6 +150,5 @@ async function renderMermaid(
     }
     if (!isCurrent()) return;
     await mermaid.run({ nodes });
-    if (isCurrent()) enhanceDiagrams(root, status);
   }
 }

@@ -7,6 +7,26 @@ const renderOptions = {
   animateInterval: 0,
 } satisfies CompileOptions;
 
+const compactSpacing = [
+  'vars.d2-config.data.elk-nodeNode: 14',
+  'vars.d2-config.data.elk-nodeNodeBetweenLayers: 32',
+  'vars.d2-config.data.elk-edgeNodeBetweenLayers: 16',
+  'vars.d2-config.data.elk-padding: "[top=32,left=20,bottom=18,right=20]"',
+].join('\n');
+
+const neutralPalette = {
+  n1: '#242C29',
+  n2: '#5F6D63',
+  b1: '#727772',
+  b4: '#F4F5F3',
+  b5: '#EEEEEC',
+  b6: '#FAFAF9',
+  aa4: '#E6E8E4',
+  aa5: '#EEEEEC',
+  ab4: '#E6E8E4',
+  ab5: '#EEEEEC',
+};
+
 function layerDefaults(id: string, graph: CompileResponse['graph']) {
   const attributes = graph.objects.find(
     (object) => object?.id === id,
@@ -14,11 +34,42 @@ function layerDefaults(id: string, graph: CompileResponse['graph']) {
   const style = attributes?.style;
   return [
     !attributes?.labelPosition && `${id}.label.near: top-left`,
-    !style?.fontSize && `${id}.style.font-size: 18`,
-    !style?.fill && graph.theme?.id === 1 && `${id}.style.fill: "#F3F4F5"`,
-    !style?.stroke && graph.theme?.id === 1 && `${id}.style.stroke: "#B9BEC4"`,
+    !style?.fontSize && `${id}.style.font-size: 15`,
+    !style?.fill && graph.theme?.id === 1 && `${id}.style.fill: "#F8F9F7"`,
+    !style?.stroke && graph.theme?.id === 1 && `${id}.style.stroke: "#D6DAD4"`,
+    !style?.strokeWidth && `${id}.style.stroke-width: 1`,
     !style?.borderRadius && `${id}.style.border-radius: 8`,
   ].filter(Boolean);
+}
+
+function compactComponents({ diagram, graph }: CompileResponse) {
+  const containers = new Set(
+    diagram.shapes.map(({ id }) => id.slice(0, id.lastIndexOf('.'))),
+  );
+  return diagram.shapes.flatMap(({ id, type, height }) => {
+    if (containers.has(id) || !/^[a-z][\w-]*(\.[a-z][\w-]*)+$/i.test(id))
+      return [];
+    if (type !== 'rectangle' && type !== 'cylinder') return [];
+    const name = id.slice(id.lastIndexOf('.') + 1);
+    const matches = graph.objects.filter((object) => object?.id === name);
+    if (matches.length !== 1) return [];
+    const attributes = matches[0]?.attributes;
+    if (!attributes || attributes.language) return [];
+    const targetHeight = Math.max(
+      type === 'cylinder' ? 72 : 42,
+      attributes.labelDimensions.height + (type === 'cylinder' ? 28 : 16),
+    );
+    return [
+      !attributes?.height &&
+        !attributes?.icon &&
+        targetHeight < height &&
+        `${id}.height: ${targetHeight}`,
+      !attributes?.style.strokeWidth && `${id}.style.stroke-width: 1`,
+      type === 'rectangle' &&
+        !attributes?.style.borderRadius &&
+        `${id}.style.border-radius: 6`,
+    ].filter(Boolean);
+  });
 }
 
 function compactLayers({ diagram, graph }: CompileResponse) {
@@ -68,7 +119,7 @@ function compactLayers({ diagram, graph }: CompileResponse) {
   const width = Math.max(...layers.map((layer) => layer.width));
   return [
     'grid-columns: 1',
-    'vertical-gap: 30',
+    'vertical-gap: 24',
     ...layers.flatMap(({ id }) => [
       `${id}.width: ${width}`,
       ...layerDefaults(id, graph),
@@ -78,19 +129,28 @@ function compactLayers({ diagram, graph }: CompileResponse) {
 
 async function renderDiagram(engine: D2, source: string) {
   const themed = `vars.d2-config.theme: 1\n${source}`;
-  const compiled = await engine.compile(themed, renderOptions);
+  let compiled = await engine.compile(themed, renderOptions);
   const layout = compactLayers(compiled);
   if (layout) {
     try {
-      return await engine.renderSVG(`${themed}\n${layout}`, {
-        ...renderOptions,
-        layout: 'elk',
-      });
+      compiled = await engine.compile(
+        [compactSpacing, themed, layout, ...compactComponents(compiled)].join(
+          '\n',
+        ),
+        { ...renderOptions, layout: 'elk' },
+      );
     } catch {
       // Fall back to the successfully compiled authored layout.
     }
   }
-  return engine.render(compiled.diagram, compiled.renderOptions);
+  const options = compiled.renderOptions;
+  return engine.render(compiled.diagram, {
+    ...options,
+    themeOverrides:
+      options.themeID === 1
+        ? { ...neutralPalette, ...options.themeOverrides }
+        : options.themeOverrides,
+  });
 }
 
 export async function renderD2(
@@ -113,6 +173,7 @@ export async function renderD2(
         // Use SVG image mode so diagram content cannot execute or fetch resources.
         const image = document.createElement('img');
         image.className = 'd2-diagram';
+        image.dataset.source = source;
         image.alt = 'D2 架构或系统关系图';
         image.src = `data:image/svg+xml;base64,${encodeBytes(new TextEncoder().encode(svg), 'Base64')}`;
         await image.decode();

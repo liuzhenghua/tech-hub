@@ -39,7 +39,7 @@ export async function exportDocumentHtml(
 ) {
   const clone = rendered.cloneNode(true) as HTMLElement;
   clone
-    .querySelectorAll('.copy-code, .diagram-toolbar')
+    .querySelectorAll('.copy-code, .diagram-toolbar, .diagram-source')
     .forEach((node) => node.remove());
   for (const frame of clone.querySelectorAll('.document-image')) {
     const placeholder = frame.querySelector('.document-image-placeholder');
