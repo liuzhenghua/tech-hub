@@ -108,7 +108,7 @@ export async function renderDiagrams(
       startOnLoad: false,
       securityLevel: 'strict',
       theme: 'neutral',
-      themeVariables: { fontSize: getComputedStyle(root).fontSize },
+      themeVariables: { fontSize: '14px' },
       themeCSS: `
         .node:is([aria-roledescription^="flowchart"] *) > :is(rect, polygon, circle, ellipse, path) {
           filter: none;
