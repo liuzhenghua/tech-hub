@@ -614,6 +614,10 @@ article {
   display: block;
   max-width: 100%;
 }
+:is(#document, .markdown-body) .d2-diagram {
+  display: block;
+  margin: 1em auto;
+}
 #document .document-image-placeholder {
   display: flex;
   min-height: clamp(140px, 25vw, 320px);

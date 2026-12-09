@@ -129,11 +129,7 @@ export function createReader(
         }
       }
       session.record(path, markdown, extractPreview(markdown));
-      try {
-        await renderDiagrams(elements.body, status, () => id === generation);
-      } catch {
-        if (id === generation) status('部分 Mermaid 图表无法渲染。');
-      }
+      await renderDiagrams(elements.body, status, () => id === generation);
       await imageLoading;
       if (id !== generation) return;
       loaded = { path, markdown };

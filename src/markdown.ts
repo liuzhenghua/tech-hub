@@ -5,6 +5,7 @@ import DOMPurify from 'dompurify';
 import hljs from 'highlight.js/lib/common';
 import 'highlight.js/styles/github.css';
 import { compactFlowchartSource, enhanceDiagrams } from './diagrams';
+import { renderD2 } from './d2';
 export function markdownFragment(markdown: string) {
   const fragment = DOMPurify.sanitize(
     mathMarkdown.parse(markdown, { async: false }),
@@ -91,6 +92,19 @@ export async function renderDiagrams(
   root: HTMLElement,
   status: (message: string) => void,
   isCurrent: () => boolean = () => true,
+) {
+  const results = await Promise.allSettled([
+    renderMermaid(root, status, isCurrent),
+    renderD2(root, status, isCurrent),
+  ]);
+  if (isCurrent() && results.some(({ status }) => status === 'rejected'))
+    status('部分图表无法渲染，请检查图表源码后重试。');
+}
+
+async function renderMermaid(
+  root: HTMLElement,
+  status: (message: string) => void,
+  isCurrent: () => boolean,
 ) {
   const nodes = [];
   for (const code of root.querySelectorAll('code.language-mermaid')) {

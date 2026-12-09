@@ -5,6 +5,11 @@ import { offlineMath } from '../math';
 
 async function embedImage(image: HTMLImageElement, signal: AbortSignal) {
   const src = image.getAttribute('src');
+  if (
+    image.classList.contains('d2-diagram') &&
+    src?.startsWith('data:image/svg+xml;base64,')
+  )
+    return;
   if (!src?.startsWith('blob:') || image.hidden)
     throw Error('部分图片尚未加载成功，请加载或重试图片后再导出 HTML。');
   const response = await fetch(src, { signal });
@@ -51,9 +56,8 @@ export async function exportDocumentHtml(
   clone
     .querySelectorAll('.document-image-placeholder')
     .forEach((node) => node.remove());
-  clone.querySelectorAll('.mermaid:not(:has(svg))').forEach(() => {
-    throw Error('部分 Mermaid 图表未渲染成功，请重新打开文档后再导出 HTML。');
-  });
+  if (clone.querySelector('.mermaid:not(:has(svg)), pre > code.language-d2'))
+    throw Error('部分图表未渲染成功，请修正源码或重新打开文档后再导出 HTML。');
   cleanLinks(clone);
   offlineMath(clone);
   for (const node of clone.querySelectorAll('*')) {
