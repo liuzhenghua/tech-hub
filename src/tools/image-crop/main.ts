@@ -1,3 +1,4 @@
+import { createToast } from '../../toast';
 import { copyImage } from '../image-shared/clipboard';
 import { recordUsage } from '../../tool-usage';
 import { mountImageInput } from '../image-shared/input';
@@ -28,7 +29,8 @@ const download = $<HTMLButtonElement>('download-crop');
 let crop: Crop | null = null,
   ratio = 0,
   generation = 0;
-const input = mountImageInput(root, receive);
+const toast = createToast($('status'));
+const input = mountImageInput(root, receive, toast.show);
 const disposeSelection = mountSelection(
   $('crop-stage'),
   $('crop-selection'),
@@ -94,7 +96,7 @@ function update(next: Crop) {
   copy.disabled = copying;
   download.disabled = false;
   download.textContent = '下载裁剪图片';
-  $('status').textContent = '';
+  toast.show('');
 }
 root.querySelectorAll<HTMLButtonElement>('[data-ratio]').forEach((button) =>
   button.addEventListener(
@@ -119,7 +121,7 @@ function editCoordinate(key: keyof Crop) {
     value < (key === 'x' || key === 'y' ? 0 : 1)
   ) {
     update(crop);
-    $('status').textContent = '坐标须为非负整数，宽高须为正整数。';
+    toast.show('坐标须为非负整数，宽高须为正整数。');
     return;
   }
   update(editCrop(crop, key, value, asset.bitmap, ratio));
@@ -173,12 +175,12 @@ async function save() {
     );
     if (id !== generation) return;
     downloadImage(blob, outputName(asset.file.name, 'cropped', type));
-    $('status').textContent =
-      `已导出 ${selected.width} × ${selected.height} px · ${formatBytes(blob.size)}`;
+    toast.show(
+      `已导出 ${selected.width} × ${selected.height} px · ${formatBytes(blob.size)}`,
+    );
   } catch (error) {
     if (id === generation)
-      $('status').textContent =
-        error instanceof Error ? error.message : '导出失败，请重试。';
+      toast.show(error instanceof Error ? error.message : '导出失败，请重试。');
   } finally {
     if (id === generation) {
       download.disabled = false;
@@ -208,10 +210,10 @@ async function copyCrop() {
       ),
     );
     if (id === generation)
-      $('status').textContent = '已复制裁剪图片，可直接粘贴到聊天或文档中。';
+      toast.show('已复制裁剪图片，可直接粘贴到聊天或文档中。');
   } catch {
     if (id === generation)
-      $('status').textContent = '复制失败，请允许剪贴板访问，或下载图片。';
+      toast.show('复制失败，请允许剪贴板访问，或下载图片。');
   } finally {
     copying = false;
     copy.textContent = '复制图片';
@@ -226,6 +228,7 @@ function dispose() {
   events.abort();
   disposeSelection();
   input.dispose();
+  toast.dispose();
 }
 window.addEventListener(
   'pagehide',

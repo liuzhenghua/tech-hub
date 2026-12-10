@@ -56,8 +56,8 @@ export function mountBundleExport(
       item.textContent = `${failure.path}：${failure.reason}`;
       list.append(item);
     }
-    status('部分文件未能收录，请查看缺失清单。');
     dialog.showModal();
+    status('部分文件未能收录，请查看缺失清单。');
   }
   async function run() {
     cancel();

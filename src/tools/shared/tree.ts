@@ -1,14 +1,11 @@
 import { icon } from './icons';
-import type { createCopyFeedback } from '../../copy-feedback';
 
 const LONG_VALUE_LENGTH = 80;
-
-type CopyFeedback = ReturnType<typeof createCopyFeedback>;
 
 function copyButton(
   root: HTMLElement,
   value: unknown,
-  feedback: CopyFeedback,
+  message: (text: string, error?: boolean) => void,
 ): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
@@ -24,11 +21,6 @@ function copyButton(
   button.onclick = async (event) => {
     event.preventDefault();
     event.stopPropagation();
-    feedback.reset(button);
-    button.replaceChildren(icon('copy'));
-    label(
-      typeof value === 'string' ? '复制字符串值（保留转义）' : '复制 JSON 值',
-    );
     button.disabled = true;
     try {
       await navigator.clipboard.writeText(
@@ -36,12 +28,11 @@ function copyButton(
           ? JSON.stringify(value).slice(1, -1)
           : JSON.stringify(value, null, 2),
       );
-      if (!root.contains(button)) return;
-      feedback.show(button);
+      if (!button.isConnected || !root.contains(button)) return;
+      message('已复制。');
     } catch {
-      if (!root.contains(button)) return;
-      button.replaceChildren(icon('copy'), ' 复制失败，请重试');
-      label('复制失败，请重试');
+      if (!button.isConnected || !root.contains(button)) return;
+      message('复制失败，请重试。', true);
     } finally {
       if (root.contains(button)) button.disabled = false;
     }
@@ -52,9 +43,8 @@ function copyButton(
 export function renderJSONTree(
   root: HTMLElement,
   value: unknown,
-  feedback: CopyFeedback,
+  message: (text: string, error?: boolean) => void,
 ): void {
-  feedback.resetAll();
   function node(key: string | null, value: unknown): HTMLElement {
     if (value !== null && typeof value === 'object') {
       const group = document.createElement('details');
@@ -62,7 +52,7 @@ export function renderJSONTree(
       const heading = document.createElement('summary');
       const entries = Object.entries(value);
       heading.textContent = `${key === null ? '' : key + ': '}${Array.isArray(value) ? 'Array' : 'Object'} (${entries.length})`;
-      heading.append(copyButton(root, value, feedback));
+      heading.append(copyButton(root, value, message));
       const children = document.createElement('div');
       children.className = 'json-children';
       let built = false;
@@ -94,7 +84,7 @@ export function renderJSONTree(
         ? value.length
         : (text.textContent?.length ?? 0);
     if (length > LONG_VALUE_LENGTH)
-      line.append(copyButton(root, value, feedback), ' ');
+      line.append(copyButton(root, value, message), ' ');
     line.append(text);
     return line;
   }

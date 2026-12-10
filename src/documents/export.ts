@@ -38,6 +38,7 @@ export function mountDocumentExport(
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       menu.open = false;
+      status('已导出 Markdown 文件。');
     },
     { signal: events.signal },
   );

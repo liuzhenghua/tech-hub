@@ -1,3 +1,4 @@
+import { createToast } from '../../toast';
 import { mountComparison } from './comparison';
 import { copyImage } from '../image-shared/clipboard';
 import { recordUsage } from '../../tool-usage';
@@ -35,7 +36,8 @@ let result: {
   size: Size;
   format: ImageFormat;
 } | null = null;
-const input = mountImageInput(root, receive);
+const toast = createToast($('status'));
+const input = mountImageInput(root, receive, toast.show);
 const comparison = mountComparison(
   root,
   () => result?.size || input.get()?.bitmap || null,
@@ -90,7 +92,7 @@ function schedule() {
   if (!input.get()) return;
   $('encoding-note').hidden = false;
   $('encoding-note').textContent = '正在生成预览…';
-  $('status').textContent = '';
+  toast.show('');
   const id = generation;
   timer = setTimeout(() => void process(id), 220);
 }
@@ -148,9 +150,8 @@ async function process(id: number) {
   } catch (error) {
     if (url) URL.revokeObjectURL(url);
     if (id === generation) {
-      $('status').textContent =
-        error instanceof Error ? error.message : '压缩失败，请重试。';
-      $('encoding-note').textContent = '预览生成失败，请调整参数或重新生成。';
+      toast.show(error instanceof Error ? error.message : '压缩失败，请重试。');
+      $('encoding-note').hidden = true;
     }
   }
 }
@@ -194,8 +195,9 @@ download.addEventListener(
       result.blob,
       outputName(asset.file.name, 'compressed', result.format),
     );
-    $('status').textContent =
-      `已下载 ${formatBytes(result.blob.size)} 的${result.format === 'image/webp' ? ' WebP' : ' JPEG'} 图片。`;
+    toast.show(
+      `已下载 ${formatBytes(result.blob.size)} 的${result.format === 'image/webp' ? ' WebP' : ' JPEG'} 图片。`,
+    );
   },
   { signal: events.signal },
 );
@@ -208,11 +210,10 @@ async function copyResult() {
   copy.textContent = '正在复制…';
   try {
     await copyImage(current.blob);
-    if (id === generation)
-      $('status').textContent = '已复制图片，可直接粘贴到聊天或文档中。';
+    if (id === generation) toast.show('已复制图片，可直接粘贴到聊天或文档中。');
   } catch {
     if (id === generation)
-      $('status').textContent = '复制失败，请允许剪贴板访问，或下载图片。';
+      toast.show('复制失败，请允许剪贴板访问，或下载图片。');
   } finally {
     copying = false;
     copy.textContent = '复制图片';
@@ -227,6 +228,7 @@ function dispose() {
   events.abort();
   clearResult();
   input.dispose();
+  toast.dispose();
   comparison.dispose();
 }
 window.addEventListener(

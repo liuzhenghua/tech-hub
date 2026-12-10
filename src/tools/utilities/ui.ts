@@ -1,4 +1,3 @@
-import { createCopyFeedback } from '../../copy-feedback';
 import { icon } from '../shared/icons';
 export function decorateCopyButtons(root: HTMLElement): void {
   for (const button of root.querySelectorAll<HTMLButtonElement>(
@@ -28,22 +27,19 @@ export function element<T extends HTMLElement = HTMLElement>(
 ): T {
   return root.querySelector<T>('#' + id)!;
 }
-export function copyActions(status: HTMLElement) {
-  const feedback = createCopyFeedback();
-  let disposed = false;
-  return {
-    async copy(button: HTMLButtonElement, value: string) {
-      try {
-        await navigator.clipboard.writeText(value);
-        if (!disposed && button.isConnected) feedback.show(button);
-      } catch {
-        if (!disposed) status.textContent = '复制失败，请手动选中内容复制。';
-      }
-    },
-    dispose() {
-      disposed = true;
-      feedback.dispose();
-    },
+export function copyAction(
+  message: (text: string) => void,
+  disposed: () => boolean,
+) {
+  return async (button: HTMLButtonElement, value: string) => {
+    let result: string;
+    try {
+      await navigator.clipboard.writeText(value);
+      result = '已复制。';
+    } catch {
+      result = '复制失败，请手动选中内容复制。';
+    }
+    if (!disposed() && button.isConnected) message(result);
   };
 }
 export function reactiveInputs(

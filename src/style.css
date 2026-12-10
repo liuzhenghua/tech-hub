@@ -1278,12 +1278,6 @@ body > header {
   }
 }
 
-/* Copy feedback preserves each button's original content size and layout. */
-button[data-copy-feedback] {
-  color: var(--accent);
-  background: var(--surface-soft);
-}
-
 .tool-card-footer {
   display: flex;
   justify-content: space-between;

@@ -9,7 +9,7 @@ type Incoming = {
 };
 type Outgoing = { file: File; phase: 'waiting' | 'sending' | 'confirming' };
 export type TransferView = {
-  status: (text: string) => void;
+  status: (text: string, finished?: boolean) => void;
   progress: (bytes: number, total: number) => void;
   request: (name: string, size: number) => void;
   busy: (value: boolean) => void;
@@ -56,7 +56,7 @@ export class Transfer {
   private fail(text: string) {
     this.clear();
     this.channel.close();
-    this.view.status(text);
+    this.view.status(text, true);
   }
   send(file: File) {
     if (this.incoming || this.outgoing) throw Error('请先完成当前传输。');
@@ -75,7 +75,7 @@ export class Transfer {
     this.control({ type: accept ? 'accept' : 'reject' });
     if (!accept) {
       this.clear();
-      this.view.status('已拒绝接收。');
+      this.view.status('已拒绝接收。', true);
       return;
     }
     this.incoming.accepted = true;
@@ -105,7 +105,7 @@ export class Transfer {
       case 'reject':
         if (this.outgoing?.phase !== 'waiting') return;
         this.clear();
-        this.view.status('对方拒绝接收或正在传输，请稍后重试。');
+        this.view.status('对方拒绝接收或正在传输，请稍后重试。', true);
         break;
       case 'end':
         this.finish();
@@ -114,7 +114,7 @@ export class Transfer {
         if (this.outgoing?.phase !== 'confirming')
           throw Error('传输状态无效。');
         this.clear();
-        this.view.status('对方已完整接收文件。');
+        this.view.status('对方已完整接收文件。', true);
         break;
     }
   }
@@ -154,7 +154,7 @@ export class Transfer {
     this.control({ type: 'received' });
     this.clear();
     this.view.progress(incoming.size, incoming.size);
-    this.view.status('接收完成，请点击保存文件。');
+    this.view.status('接收完成，请点击保存文件。', true);
   }
   private async pump(outgoing: Outgoing) {
     const { file } = outgoing;

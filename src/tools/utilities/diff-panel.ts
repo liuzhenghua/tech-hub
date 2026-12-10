@@ -1,10 +1,11 @@
+import { createToast } from '../../toast';
 import markup from './diff-panel.html?raw';
 import type { DiffLine } from './diff';
 import { renderDiff } from './diff-render';
 import { createAnalysisTask } from './task';
 import {
   element,
-  copyActions,
+  copyAction,
   reactiveInputs,
   decorateCopyButtons,
   updateCopyButtons,
@@ -20,7 +21,8 @@ export function mountDiff(root: HTMLElement): () => void {
     mountOptionTabs(element<HTMLSelectElement>(root, id)),
   );
   const status = element(root, 'utility-status');
-  const copies = copyActions(status);
+  const toast = createToast();
+  const copy = copyAction(toast.show, () => events.signal.aborted);
   const events = new AbortController();
   const result = element(root, 'diff-result');
   const left = element<HTMLTextAreaElement>(root, 'diff-left');
@@ -54,7 +56,7 @@ export function mountDiff(root: HTMLElement): () => void {
       wrap: checked('diff-wrap'),
       hideSame: checked('diff-hide'),
     });
-    if (!saved) status.textContent = '本地保存失败，请复制重要内容。';
+    if (!saved) toast.show('本地保存失败，请复制重要内容。');
   }
   function updateWrap() {
     const wrap = checked('diff-wrap');
@@ -73,7 +75,8 @@ export function mountDiff(root: HTMLElement): () => void {
       const removed = lines.filter((line) => line.kind === 'remove').length;
       element(root, 'diff-summary').textContent =
         `+ ${added} 行新增 · − ${removed} 行删除`;
-      status.textContent = added || removed ? '对比完成' : '内容相同';
+      status.textContent = '';
+      toast.show(added || removed ? '对比完成' : '内容相同');
       renderDiff(
         result,
         lines,
@@ -84,7 +87,8 @@ export function mountDiff(root: HTMLElement): () => void {
       result.removeAttribute('aria-busy');
     },
     (message) => {
-      status.textContent = message;
+      status.textContent = '';
+      toast.show(message);
       result.removeAttribute('aria-busy');
     },
   );
@@ -100,7 +104,8 @@ export function mountDiff(root: HTMLElement): () => void {
   }
   function run() {
     if (left.value.length + right.value.length > 1_000_000) {
-      status.textContent = '输入过大，请将总长度控制在 100 万字符以内。';
+      status.textContent = '';
+      toast.show('输入过大，请将总长度控制在 100 万字符以内。');
       return;
     }
     status.textContent = '正在对比…';
@@ -130,7 +135,8 @@ export function mountDiff(root: HTMLElement): () => void {
       right.value = '';
       setEditing(true);
       clearResult();
-      status.textContent = '已清空';
+      status.textContent = '';
+      toast.show('已清空');
       saveDraft();
     },
     { signal: events.signal },
@@ -140,11 +146,9 @@ export function mountDiff(root: HTMLElement): () => void {
     ['copy-right', right],
   ] as const) {
     const button = element<HTMLButtonElement>(root, id);
-    button.addEventListener(
-      'click',
-      () => void copies.copy(button, input.value),
-      { signal: events.signal },
-    );
+    button.addEventListener('click', () => void copy(button, input.value), {
+      signal: events.signal,
+    });
   }
   setEditing(true);
   status.textContent = '输入两侧内容后，点击“查看差异”。';
@@ -160,7 +164,7 @@ export function mountDiff(root: HTMLElement): () => void {
       element(root, id).dispatchEvent(new Event('change', { bubbles: true }));
     updateWrap();
     updateCopyButtons(root);
-    status.textContent = '已恢复本地保存的内容。';
+    toast.show('已恢复本地保存的内容。');
   }
   root.addEventListener('input', saveDraft, { signal: events.signal });
   root.addEventListener('change', saveDraft, { signal: events.signal });
@@ -169,6 +173,6 @@ export function mountDiff(root: HTMLElement): () => void {
     disposeTabs.forEach((dispose) => dispose());
     disposeInputs();
     events.abort();
-    copies.dispose();
+    toast.dispose();
   };
 }

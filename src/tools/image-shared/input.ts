@@ -3,10 +3,10 @@ import { element, type ImageAsset } from './processing';
 export function mountImageInput(
   root: HTMLElement,
   changed: (asset: ImageAsset | null) => void,
+  message: (text: string) => void,
 ) {
   const events = new AbortController();
   const fileInput = element<HTMLInputElement>(root, 'file-input');
-  const status = element(root, 'status');
   let generation = 0,
     asset: ImageAsset | null = null;
   function release() {
@@ -26,7 +26,7 @@ export function mountImageInput(
   async function load(file?: File) {
     if (!file) return;
     const id = ++generation;
-    status.textContent = '正在读取图片…';
+    message('正在读取图片…');
     try {
       validateImageFile(file);
       const bitmap = await createImageBitmap(file);
@@ -43,12 +43,13 @@ export function mountImageInput(
       release();
       asset = { file, bitmap, url: URL.createObjectURL(file) };
       show(asset);
-      status.textContent = '';
+      message('');
       changed(asset);
     } catch (error) {
       if (id === generation)
-        status.textContent =
-          error instanceof Error ? error.message : '图片读取失败，请重新选择。';
+        message(
+          error instanceof Error ? error.message : '图片读取失败，请重新选择。',
+        );
     } finally {
       if (id === generation) fileInput.value = '';
     }
@@ -58,7 +59,7 @@ export function mountImageInput(
     release();
     show(null);
     changed(null);
-    status.textContent = '';
+    message('');
   }
   for (const id of ['choose-file', 'replace-file'])
     element(root, id).addEventListener('click', () => fileInput.click(), {

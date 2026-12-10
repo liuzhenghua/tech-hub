@@ -1,5 +1,5 @@
 import markup from './panel.html?raw';
-import { createCopyFeedback } from '../../copy-feedback';
+import { createToast } from '../../toast';
 import {
   activeCategory,
   addCategory,
@@ -16,7 +16,6 @@ export function mountClipboard(root: HTMLElement): () => void {
   const storage = openClipboardStorage();
   let state = storage.state;
   const events = new AbortController();
-  const copyFeedback = createCopyFeedback();
   const details = mountClipboardDetails(root);
   root.querySelector('#clipboard-category-form button')!.prepend(icon('plus'));
   root.querySelector('#clipboard-entry-form button')!.prepend(icon('plus'));
@@ -25,9 +24,10 @@ export function mountClipboard(root: HTMLElement): () => void {
   let disposed = false;
   const node = <T extends HTMLElement>(id: string) =>
     root.querySelector<T>('#clipboard-' + id)!;
+  const toast = createToast(node('status'));
   const message = (text: string, failed = false) => {
-    node('status').textContent = text;
     node('status').classList.toggle('error', failed);
+    toast.show(text, failed ? 4500 : undefined);
   };
   function persist() {
     try {
@@ -59,9 +59,10 @@ export function mountClipboard(root: HTMLElement): () => void {
   async function copy(entry: ClipboardEntry, button: HTMLButtonElement) {
     try {
       await navigator.clipboard.writeText(entry.text);
-      if (!disposed && root.contains(button)) copyFeedback.show(button);
+      if (!disposed && root.contains(button)) message('已复制。');
     } catch {
-      if (!disposed) message('复制失败，请选中文本手动复制。', true);
+      if (!disposed && root.contains(button))
+        message('复制失败，请选中文本手动复制。', true);
     }
   }
   function entryRow(entry: ClipboardEntry) {
@@ -104,7 +105,6 @@ export function mountClipboard(root: HTMLElement): () => void {
     return row;
   }
   function render() {
-    copyFeedback.resetAll();
     const category = activeCategory(state);
     node<HTMLTextAreaElement>('entry-text').value =
       drafts.get(category.id) || '';
@@ -177,7 +177,7 @@ export function mountClipboard(root: HTMLElement): () => void {
   if (storage.error) message(storage.error, true);
   return () => {
     disposed = true;
-    copyFeedback.dispose();
+    toast.dispose();
     details.dispose();
     disposeSync();
     events.abort();

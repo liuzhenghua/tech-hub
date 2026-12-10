@@ -45,8 +45,11 @@ function fixture(t: TestContext) {
   t.mock.method(URL, 'createObjectURL', () => `blob:${revoked.length}`);
   t.mock.method(URL, 'revokeObjectURL', (url) => revoked.push(url));
   const changes: unknown[] = [];
-  const input = mountImageInput(root as unknown as HTMLElement, (asset) =>
-    changes.push(asset),
+  const messages: string[] = [];
+  const input = mountImageInput(
+    root as unknown as HTMLElement,
+    (asset) => changes.push(asset),
+    (text) => messages.push(text),
   );
   const bitmap = (name: string, width = 100) => ({
     width,
@@ -59,7 +62,17 @@ function fixture(t: TestContext) {
     node.dispatchEvent(new Event('change'));
   }
   t.after(input.dispose);
-  return { input, pending, bitmap, select, closed, revoked, changes, root };
+  return {
+    input,
+    pending,
+    bitmap,
+    select,
+    closed,
+    revoked,
+    changes,
+    messages,
+    root,
+  };
 }
 test('replacing an image during decoding ignores and closes the stale bitmap', async (t) => {
   const f = fixture(t);
@@ -96,5 +109,5 @@ test('excessive decoded dimensions are rejected without replacing the current im
   await tick();
   assert.equal(f.input.get()?.file.name, 'good.png');
   assert.deepEqual(f.closed, ['huge']);
-  assert.match(f.root.querySelector('#status').textContent, /图片过大/);
+  assert.match(f.messages.at(-1)!, /图片过大/);
 });

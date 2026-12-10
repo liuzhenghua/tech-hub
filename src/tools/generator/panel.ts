@@ -1,5 +1,5 @@
 import { generateRSA, rsaFormats } from './rsa';
-import { createCopyFeedback } from '../../copy-feedback';
+import { createToast } from '../../toast';
 import markup from './panel.html?raw';
 import { mountOptionTabs } from '../shared/option-tabs';
 import { icon } from '../shared/icons';
@@ -52,7 +52,7 @@ async function generate(kind: string, data: FormData): Promise<Results> {
 export function mountGenerator(root: HTMLElement): () => void {
   root.innerHTML = markup;
   const events = new AbortController();
-  const copyFeedback = createCopyFeedback();
+  const toast = createToast();
   let disposed = false;
   const select = root.querySelector<HTMLSelectElement>('#generator-kind')!;
   const rsaFormat = root.querySelector<HTMLSelectElement>(
@@ -80,16 +80,10 @@ export function mountGenerator(root: HTMLElement): () => void {
   const revisions = new Map<HTMLFormElement, number>();
   const output = (key: string) =>
     root.querySelector<HTMLTextAreaElement>('#generator-output-' + key)!;
-  function message(form: HTMLFormElement, text: string, failed = false) {
-    const status = form.querySelector<HTMLElement>('.generator-status')!;
-    status.textContent = text;
-    status.classList.toggle('error', failed);
+  function message(text: string, failed = false) {
+    toast.show(text, failed ? 4500 : undefined);
   }
   function invalidate(form: HTMLFormElement) {
-    for (const button of form.querySelectorAll<HTMLButtonElement>(
-      '[data-copy]',
-    ))
-      copyFeedback.reset(button);
     revisions.set(form, (revisions.get(form) || 0) + 1);
     form.querySelector<HTMLButtonElement>('[type="submit"]')!.disabled = false;
     form.removeAttribute('aria-busy');
@@ -98,7 +92,7 @@ export function mountGenerator(root: HTMLElement): () => void {
       '[data-copy]',
     ))
       button.disabled = true;
-    message(form, '');
+    message('');
   }
   async function run(form: HTMLFormElement) {
     invalidate(form);
@@ -106,7 +100,7 @@ export function mountGenerator(root: HTMLElement): () => void {
     const submit = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
     submit.disabled = true;
     form.setAttribute('aria-busy', 'true');
-    message(form, '正在生成…');
+    message('正在生成…');
     try {
       const result = await generate(
         form.dataset.generator!,
@@ -119,11 +113,10 @@ export function mountGenerator(root: HTMLElement): () => void {
         '[data-copy]',
       ))
         button.disabled = false;
-      message(form, '已生成');
+      if (!form.hidden) message('已生成');
     } catch (error) {
-      if (!disposed && revision === revisions.get(form))
+      if (!disposed && !form.hidden && revision === revisions.get(form))
         message(
-          form,
           error instanceof Error
             ? error.message
             : '生成失败，请检查浏览器是否支持 Web Crypto。',
@@ -140,11 +133,10 @@ export function mountGenerator(root: HTMLElement): () => void {
     const revision = revisions.get(form);
     try {
       await navigator.clipboard.writeText(output(button.dataset.copy!).value);
-      if (!disposed && revision === revisions.get(form))
-        copyFeedback.show(button);
+      if (!disposed && revision === revisions.get(form)) message('已复制。');
     } catch {
-      if (!disposed && revision === revisions.get(form))
-        message(form, '复制失败，请手动选中结果复制。', true);
+      if (!disposed && !form.hidden && revision === revisions.get(form))
+        message('复制失败，请手动选中结果复制。', true);
     }
   }
   for (const form of forms) {
@@ -172,6 +164,7 @@ export function mountGenerator(root: HTMLElement): () => void {
   select.addEventListener(
     'change',
     () => {
+      message('');
       for (const form of forms)
         form.hidden = form.dataset.generator !== select.value;
     },
@@ -179,7 +172,7 @@ export function mountGenerator(root: HTMLElement): () => void {
   );
   return () => {
     disposed = true;
-    copyFeedback.dispose();
+    toast.dispose();
     events.abort();
     disposeTabs();
     root.replaceChildren();

@@ -163,8 +163,7 @@
   background: transparent;
   color: var(--muted);
 }
-.clipboard-entry .clipboard-icon-button:hover,
-.clipboard-entry .clipboard-icon-button[data-copy-feedback] {
+.clipboard-entry .clipboard-icon-button:hover {
   background: var(--surface-soft);
   color: var(--accent);
 }
@@ -178,14 +177,6 @@
   padding: 48px 16px;
   text-align: center;
   font-size: 14px;
-}
-#clipboard-status {
-  min-height: 20px;
-  font-size: 12px;
-  color: var(--muted);
-}
-#clipboard-status.error {
-  color: #a22;
 }
 .clipboard-detail {
   width: min(720px, calc(100vw - 32px));
@@ -235,12 +226,6 @@
   display: grid;
   gap: 8px;
   margin-top: 16px;
-}
-#clipboard-detail-error {
-  color: #a22;
-}
-#clipboard-detail-error:empty {
-  margin: 0;
 }
 .clipboard-edit-actions {
   display: flex;

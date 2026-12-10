@@ -1,3 +1,4 @@
+import { createToast } from '../../toast';
 import { recordUsage } from '../../tool-usage';
 recordUsage('pdf', true);
 import type { PDFDocumentProxy } from 'pdfjs-dist';
@@ -14,7 +15,8 @@ const downloadSelected =
   root.querySelector<HTMLButtonElement>('#download-selected')!;
 const imageList = root.querySelector<HTMLOListElement>('#image-list')!;
 const makePdf = root.querySelector<HTMLButtonElement>('#make-pdf')!;
-const status = root.querySelector<HTMLElement>('#status')!;
+const toast = createToast(root.querySelector<HTMLElement>('#status')!);
+const message = toast.show;
 const events = new AbortController();
 const pages = new Map<number, PageImage>();
 const selected = new Set<number>();
@@ -150,9 +152,6 @@ function addImages(files: File[]) {
   renderImages();
 }
 
-function message(text: string) {
-  status.textContent = text;
-}
 function disposePages() {
   preview.close();
   void documentPdf?.loadingTask.destroy().catch(() => {});
@@ -455,6 +454,7 @@ async function convertToJpeg(file: File): Promise<Uint8Array> {
 renderImages();
 if (import.meta.hot)
   import.meta.hot.dispose(() => {
+    toast.dispose();
     preview.dispose();
     disposeTabs();
     generation++;

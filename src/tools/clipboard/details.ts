@@ -1,8 +1,11 @@
+import { createToast } from '../../toast';
 export function mountClipboardDetails(root: HTMLElement) {
   const dialog = root.querySelector<HTMLDialogElement>('#clipboard-detail')!;
   const form = dialog.querySelector('form')!;
   const text = form.querySelector('textarea')!;
-  const error = form.querySelector<HTMLElement>('#clipboard-detail-error')!;
+  const toast = createToast(
+    form.querySelector<HTMLElement>('#clipboard-detail-error')!,
+  );
   const cancel = form.querySelector('#clipboard-detail-cancel')!;
   const events = new AbortController();
   let save: ((value: string) => void) | undefined;
@@ -18,6 +21,7 @@ export function mountClipboardDetails(root: HTMLElement) {
       save = undefined;
       initialText = '';
       text.value = '';
+      toast.show('');
     },
     { signal: events.signal },
   );
@@ -32,7 +36,7 @@ export function mountClipboardDetails(root: HTMLElement) {
         }
         dialog.close();
       } catch (failure) {
-        error.textContent = (failure as Error).message;
+        toast.show((failure as Error).message, 4500);
       }
     },
     { signal: events.signal },
@@ -42,10 +46,10 @@ export function mountClipboardDetails(root: HTMLElement) {
       save = onSave;
       text.value = value;
       initialText = text.value;
-      error.textContent = '';
       dialog.showModal();
     },
     dispose() {
+      toast.dispose();
       dialog.close();
       events.abort();
     },

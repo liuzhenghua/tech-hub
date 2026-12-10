@@ -125,17 +125,9 @@
     Consolas,
     monospace;
 }
-.generator-local-note,
-.generator-status {
+.generator-local-note {
   font-size: 12px;
   color: var(--muted);
-}
-.generator-status {
-  min-height: 20px;
-  margin: 0;
-}
-.generator-status.error {
-  color: #a22;
 }
 @media (max-width: 700px) {
   .generator-settings {

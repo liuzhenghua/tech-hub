@@ -1,3 +1,4 @@
+import { createToast } from '../../toast';
 import { recordUsage } from '../../tool-usage';
 import { copyImage } from '../image-shared/clipboard';
 import { mountImageInput } from '../image-shared/input';
@@ -45,7 +46,7 @@ const redo = $<HTMLButtonElement>('redo');
 const undo = $<HTMLButtonElement>('undo');
 const copy = $<HTMLButtonElement>('copy');
 const download = $<HTMLButtonElement>('download');
-const status = $('status');
+const toast = createToast($('status'));
 const events = new AbortController();
 const { signal } = events;
 const history = createHistory<Edit>();
@@ -57,7 +58,7 @@ let mode: 'clear' | 'text' = 'clear';
 let sampling = false;
 let copying = false;
 let revision = 0;
-const input = mountImageInput(root, receive);
+const input = mountImageInput(root, receive, toast.show);
 const view = mountViewport(
   $('viewport'),
   stage,
@@ -106,7 +107,7 @@ function setMode(next: typeof mode) {
   setSampling(false);
   updateButtons();
   updateTextPreview();
-  status.textContent = '';
+  toast.show('');
 }
 
 $('clear-mode').addEventListener('click', () => setMode('clear'), { signal });
@@ -310,7 +311,7 @@ stage.addEventListener(
     showSelection(area);
     updateTextPreview();
     updateButtons();
-    status.textContent = mode === 'clear' ? '已从选区边缘估算背景色。' : '';
+    toast.show(mode === 'clear' ? '已从选区边缘估算背景色。' : '');
   },
   { signal },
 );
@@ -377,8 +378,7 @@ $('clear-form').addEventListener(
     if (!selection || clearFields.disabled) return;
     applyEdit({ kind: 'clear', area: selection, background: background.value });
     setSampling(false);
-    status.textContent =
-      '已清除选区内容。可以用「添加文字」在同一选区放置新字。';
+    toast.show('已清除选区内容。可以用「添加文字」在同一选区放置新字。');
   },
   { signal },
 );
@@ -392,7 +392,7 @@ $('add-form').addEventListener(
       return;
     applyEdit(textEdit(selection));
     clearSelection();
-    status.textContent = '已添加文字。';
+    toast.show('已添加文字。');
   },
   { signal },
 );
@@ -405,7 +405,7 @@ function changeHistory(step: -1 | 1) {
   context.drawImage(asset.bitmap, 0, 0);
   history.replay((edit) => drawEdit(context, edit));
   clearSelection();
-  status.textContent = step === -1 ? '已撤销。' : '已重做。';
+  toast.show(step === -1 ? '已撤销。' : '已重做。');
   return true;
 }
 
@@ -436,13 +436,14 @@ async function exportImage(action: 'copy' | 'download') {
       downloadImage(blob, outputName(asset.file.name, 'edited', 'image/png'));
     }
     if (current === revision)
-      status.textContent = action === 'copy' ? '已复制图片。' : '已下载 PNG。';
+      toast.show(action === 'copy' ? '已复制图片。' : '已下载 PNG。');
   } catch {
     if (current === revision)
-      status.textContent =
+      toast.show(
         action === 'copy'
           ? '复制失败，请允许剪贴板访问，或下载 PNG。'
-          : '导出失败，请重试。';
+          : '导出失败，请重试。',
+      );
   } finally {
     if (action === 'copy') copying = false;
     if (!signal.aborted) updateButtons();
@@ -463,6 +464,7 @@ function dispose() {
   revision++;
   events.abort();
   input.dispose();
+  toast.dispose();
 }
 window.addEventListener(
   'pagehide',

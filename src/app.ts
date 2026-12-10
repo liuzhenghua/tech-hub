@@ -1,3 +1,4 @@
+import { createToast } from './toast';
 import { setPageMetadata } from './page-metadata';
 import { config } from './config';
 import { parseRoute } from './routes';
@@ -9,6 +10,7 @@ const view = document.querySelector<HTMLElement>('#page-view')!;
 const header = mountSiteHeader(document.querySelector('#site-header')!);
 document.querySelector('#footer-brand')!.textContent = config.title;
 const events = new AbortController();
+const toast = createToast();
 let generation = 0;
 let current: 'tools' | 'docs' | null = null;
 let disposePage: (() => void) | undefined;
@@ -48,15 +50,14 @@ function loading() {
 }
 
 function failed() {
-  const message = document.createElement('p');
-  message.textContent = '页面加载失败，请重试。';
   const retry = document.createElement('button');
   retry.textContent = '重试';
   retry.onclick = () => {
     current = null;
     void navigate();
   };
-  view.replaceChildren(message, retry);
+  view.replaceChildren(retry);
+  toast.show('页面加载失败，请重试。');
 }
 
 async function navigate() {
@@ -65,6 +66,7 @@ async function navigate() {
     ? 'docs'
     : 'tools';
   if (page === current) return;
+  toast.show('');
   current = page;
   const id = ++generation;
   disposePage?.();
@@ -99,6 +101,7 @@ if (import.meta.hot)
   import.meta.hot.dispose(() => {
     disposed = true;
     generation++;
+    toast.dispose();
     events.abort();
     disposePage?.();
     services?.documentSession.dispose();

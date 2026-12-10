@@ -1,3 +1,4 @@
+import { createToast } from '../../toast';
 import { PairSession } from './session';
 import { createCloudPeer } from './cloud';
 import { peerError, pairingCode } from './pairing';
@@ -13,6 +14,7 @@ export function mountTransfer() {
     if (id === 'connection-status') $('dialog-status').textContent = value;
   };
   const events = new AbortController();
+  const toast = createToast();
   let session: PairSession | undefined;
   let transfer: Transfer | undefined;
   let busy = false;
@@ -21,7 +23,7 @@ export function mountTransfer() {
     $('drop-zone').closest('main')!,
     () => busy,
     update,
-    (value) => text('transfer-status', value),
+    toast.show,
   );
   const dialog = $<HTMLDialogElement>('connection-dialog');
   button('configure').addEventListener('click', () => dialog.showModal(), {
@@ -69,7 +71,10 @@ export function mountTransfer() {
   function attach(current: PairSession, channel: RTCDataChannel) {
     const signal = current.events.signal;
     transfer = new Transfer(channel, signal, {
-      status: (value) => text('transfer-status', value),
+      status: (value, finished) => {
+        text('transfer-status', finished ? '可以选择文件发送。' : value);
+        if (finished) toast.show(value);
+      },
       progress,
       request: (name, size) => {
         text(
@@ -98,6 +103,7 @@ export function mountTransfer() {
     button('copy-code').disabled = true;
     dialog.close();
     text('connection-status', '已连接 · 双方可以发送文件');
+    toast.show('连接成功。');
     update();
   }
   async function start(mode: 'host' | 'join') {
@@ -107,7 +113,7 @@ export function mountTransfer() {
       if (mode === 'join')
         code = pairingCode($<HTMLInputElement>('code').value);
     } catch (error) {
-      text('connection-status', peerError(error));
+      toast.show(peerError(error));
       return;
     }
     text('connection-diagnostic', '正在连接配对服务…');
@@ -133,7 +139,7 @@ export function mountTransfer() {
         failed: (value) => {
           if (session === current) {
             reset();
-            text('connection-status', value);
+            toast.show(value);
           }
         },
       },
@@ -148,7 +154,7 @@ export function mountTransfer() {
     } catch (error) {
       if (session !== current) return;
       reset();
-      text('connection-status', peerError(error));
+      toast.show(peerError(error));
     } finally {
       if (session === current) {
         update();
@@ -170,7 +176,7 @@ export function mountTransfer() {
           $('pair-request').hidden = true;
         } catch {
           reset();
-          text('connection-status', '配对失败，请重新开始。');
+          toast.show('配对失败，请重新开始。');
         }
       },
       { signal: events.signal },
@@ -180,11 +186,16 @@ export function mountTransfer() {
     () => {
       const current = session;
       const input = $<HTMLInputElement>('my-code');
-      void navigator.clipboard.writeText(input.value).catch(() => {
-        if (session !== current) return;
-        input.select();
-        text('connection-status', '请手动复制已选中的配对码。');
-      });
+      void navigator.clipboard.writeText(input.value).then(
+        () => {
+          if (session === current) toast.show('已复制配对码。');
+        },
+        () => {
+          if (session !== current) return;
+          input.select();
+          toast.show('请手动复制已选中的配对码。');
+        },
+      );
     },
     { signal: events.signal },
   );
@@ -196,10 +207,7 @@ export function mountTransfer() {
         const file = fileInput.get();
         if (file) transfer?.send(file);
       } catch (error) {
-        text(
-          'transfer-status',
-          error instanceof Error ? error.message : '发送失败。',
-        );
+        toast.show(error instanceof Error ? error.message : '发送失败。');
       }
     },
     { signal: events.signal },
@@ -212,7 +220,7 @@ export function mountTransfer() {
           transfer?.respond(action === 'accept');
           $('incoming').hidden = true;
         } catch {
-          text('transfer-status', '连接已断开，请重新开始。');
+          toast.show('连接已断开，请重新开始。');
         }
       },
       { signal: events.signal },
@@ -221,6 +229,7 @@ export function mountTransfer() {
     signal: events.signal,
   });
   function dispose() {
+    toast.dispose();
     reset();
     release();
     fileInput.dispose();

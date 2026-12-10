@@ -38,7 +38,7 @@ export function mountFileInput(
       selected = file;
       label.textContent = `${file.name} · ${file.size.toLocaleString()} 字节`;
       clearButton.disabled = false;
-      status('文件已就绪，连接后点击发送。');
+      status('文件已就绪。');
       changed();
     } catch (error) {
       status(error instanceof Error ? error.message : '无法添加文件。');

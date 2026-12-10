@@ -1,3 +1,4 @@
+import { createToast } from '../../toast';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { renderPagePng } from './render';
 
@@ -22,12 +23,14 @@ export function mountPagePreview(options: {
   const checkbox = dialog.querySelector('input')!;
   const zoom = dialog.querySelector('select')!;
   const status = dialog.querySelector('p')!;
+  const toast = createToast();
   const events = new AbortController();
   let page = 1;
   let revision = 0;
   let url = '';
   function release() {
     revision++;
+    toast.show('');
     URL.revokeObjectURL(url);
     url = '';
     image.removeAttribute('src');
@@ -63,9 +66,10 @@ export function mountPagePreview(options: {
       status.textContent = '';
       dialog.querySelector('.pdf-preview-scroll')!.scrollTo(0, 0);
     } catch (error) {
-      if (task === revision)
-        status.textContent =
-          error instanceof Error ? error.message : '预览失败';
+      if (task === revision && dialog.open) {
+        status.textContent = '';
+        toast.show(error instanceof Error ? error.message : '预览失败');
+      }
     }
   }
   dialog.addEventListener(
@@ -98,6 +102,7 @@ export function mountPagePreview(options: {
     close,
     dispose: () => {
       close();
+      toast.dispose();
       events.abort();
       dialog.remove();
     },

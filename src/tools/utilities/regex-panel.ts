@@ -1,3 +1,4 @@
+import { createToast } from '../../toast';
 import markup from './regex-panel.html?raw';
 import type { RegexMatch } from './regex';
 import { highlightMatches, matchCard } from './regex-render';
@@ -5,7 +6,7 @@ import { createAnalysisTask } from './task';
 import {
   element,
   reactiveInputs,
-  copyActions,
+  copyAction,
   decorateCopyButtons,
   updateCopyButtons,
 } from './ui';
@@ -16,7 +17,8 @@ export function mountRegex(root: HTMLElement): () => void {
   decorateCopyButtons(root);
   const disposeSyntax = mountRegexSyntax(root);
   const status = element(root, 'utility-status');
-  const copies = copyActions(status);
+  const toast = createToast();
+  const copy = copyAction(toast.show, () => events.signal.aborted);
   const pattern = element<HTMLInputElement>(root, 'regex-pattern');
   const text = element<HTMLTextAreaElement>(root, 'regex-text');
   const matches = element(root, 'regex-matches');
@@ -36,25 +38,33 @@ export function mountRegex(root: HTMLElement): () => void {
           .join(''),
       })
     )
-      status.textContent = '本地保存失败，请复制重要内容。';
+      toast.show('本地保存失败，请复制重要内容。');
   }
-  const copy = element<HTMLButtonElement>(root, 'copy-regex-text');
-  copy.addEventListener('click', () => void copies.copy(copy, text.value), {
-    signal: events.signal,
-  });
+  const copyButton = element<HTMLButtonElement>(root, 'copy-regex-text');
+  copyButton.addEventListener(
+    'click',
+    () => void copy(copyButton, text.value),
+    {
+      signal: events.signal,
+    },
+  );
   const task = createAnalysisTask<{
     matches: RegexMatch[];
     truncated: boolean;
   }>(
     (result) => {
       if (!root.isConnected) return;
-      status.textContent = `${result.matches.length} 个匹配${result.truncated ? '（仅显示前 1,000 个）' : ''}`;
+      status.textContent = '';
+      toast.show(
+        `${result.matches.length} 个匹配${result.truncated ? '（仅显示前 1,000 个）' : ''}`,
+      );
       highlightMatches(highlighted, text.value, result.matches);
       matches.replaceChildren(...result.matches.map(matchCard));
       matches.removeAttribute('aria-busy');
     },
     (message) => {
-      status.textContent = message;
+      status.textContent = '';
+      toast.show(message);
       matches.removeAttribute('aria-busy');
     },
   );
@@ -68,12 +78,13 @@ export function mountRegex(root: HTMLElement): () => void {
   }
   function run() {
     if (!pattern.value) {
-      status.textContent = '请输入正则表达式。';
+      status.textContent = '';
+      toast.show('请输入正则表达式。');
       return;
     }
     if (text.value.length > 1_000_000 || pattern.value.length > 10_000) {
-      status.textContent =
-        '输入过大：测试文本最多 100 万字符，表达式最多 1 万字符。';
+      status.textContent = '';
+      toast.show('输入过大：测试文本最多 100 万字符，表达式最多 1 万字符。');
       return;
     }
     const flags = [
@@ -108,7 +119,8 @@ export function mountRegex(root: HTMLElement): () => void {
       pattern.value = '';
       text.value = '';
       clearResult();
-      status.textContent = '已清空';
+      status.textContent = '';
+      toast.show('已清空');
       saveDraft();
     },
     { signal: events.signal },
@@ -130,6 +142,6 @@ export function mountRegex(root: HTMLElement): () => void {
     disposeSyntax();
     disposeInputs();
     events.abort();
-    copies.dispose();
+    toast.dispose();
   };
 }

@@ -236,7 +236,9 @@ async function enlarge(source: string, renderedImage?: HTMLImageElement) {
     result.style.height = '100%';
     result.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   } catch {
-    image.textContent = '图表预览加载失败，请关闭后重试。';
+    if (!dialog.open) return;
+    dialog.close();
+    throw Error('图表预览加载失败，请重试。');
   }
 }
 function sourceToggle(
@@ -320,8 +322,11 @@ export function enhanceDiagrams(
             menu.open = false;
           }
           if (success) status(success);
-        } catch {
-          if (root.contains(button)) status('图表操作失败，请重试。');
+        } catch (error) {
+          if (button.isConnected && root.contains(button))
+            status(
+              error instanceof Error ? error.message : '图表操作失败，请重试。',
+            );
         }
       };
       return button;

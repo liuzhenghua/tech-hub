@@ -1,4 +1,3 @@
-import { createCopyFeedback } from '../../copy-feedback';
 import { createToast } from '../../toast';
 import { setButtonLabel } from './button-label';
 import type { ToolDefinition, CryptoParameters } from './types';
@@ -39,8 +38,6 @@ export function mountEditor(
       saved = { ...optionState, option: selected };
   }
   const events = new AbortController();
-  const copyFeedback = createCopyFeedback();
-  const treeCopyFeedback = createCopyFeedback();
   let revision = 0,
     busy = false,
     treeMode = saved.tree !== false,
@@ -68,7 +65,7 @@ export function mountEditor(
   const toast = createToast(status);
   const message = (text: string, error = false) => {
     status.classList.toggle('error', error);
-    toast.show(text);
+    toast.show(text, error ? 4500 : undefined);
   };
   const on = (
     node: EventTarget | null,
@@ -111,7 +108,6 @@ export function mountEditor(
     };
   }
   function view() {
-    copyFeedback.reset(element('copy'));
     const hasTree = tool.id === 'json' && output.value !== '';
     element('json-controls').hidden = !hasTree;
     for (const id of ['expand-all', 'collapse-all', 'tree-expand-toggle']) {
@@ -144,7 +140,6 @@ export function mountEditor(
     }
   }
   function clear() {
-    treeCopyFeedback.resetAll();
     message('');
     if (tool.id === 'crypto')
       root.querySelector('label[for="output"]')!.textContent = '处理结果';
@@ -196,7 +191,7 @@ export function mountEditor(
           action === 'encrypt' ? '密文' : '解密原文';
       }
       if (result.json) {
-        renderJSONTree(tree, JSON.parse(result.output), treeCopyFeedback);
+        renderJSONTree(tree, JSON.parse(result.output), message);
         if (action === 'minify') treeMode = false;
       }
       element('jwt-info').textContent = result.info || '';
@@ -447,7 +442,7 @@ export function mountEditor(
             }),
           ]);
         } else await navigator.clipboard.writeText(output.value);
-        if (!disposed && token === revision) copyFeedback.show(element('copy'));
+        if (!disposed && token === revision) message('已复制。');
       } catch {
         if (!disposed && token === revision)
           message('复制失败，请手动选中内容复制。', true);
@@ -492,7 +487,7 @@ export function mountEditor(
   view();
   if (tool.id === 'json' && output.value) {
     try {
-      renderJSONTree(tree, JSON.parse(output.value), treeCopyFeedback);
+      renderJSONTree(tree, JSON.parse(output.value), message);
     } catch {
       clear();
     }
@@ -502,8 +497,6 @@ export function mountEditor(
   return () => {
     disposed = true;
     toast.dispose();
-    copyFeedback.dispose();
-    treeCopyFeedback.dispose();
     revision++;
     events.abort();
     disposeOptionTabs();

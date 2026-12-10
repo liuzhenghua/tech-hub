@@ -1,4 +1,3 @@
-import { createCopyFeedback } from './copy-feedback';
 import { mathMarkdown } from './math-markdown';
 import { renderMath } from './math';
 import DOMPurify from 'dompurify';
@@ -36,7 +35,6 @@ export function enhanceCodeBlocks(
   root: HTMLElement,
   status: (message: string) => void = () => {},
 ) {
-  const copyFeedback = createCopyFeedback();
   for (const pre of root.querySelectorAll('pre')) {
     const code = pre.querySelector('code');
     if (!code || code.classList.contains('language-mermaid')) continue;
@@ -56,10 +54,10 @@ export function enhanceCodeBlocks(
     button.onclick = async () => {
       try {
         await navigator.clipboard.writeText(code.textContent);
-        if (root.contains(button)) copyFeedback.show(button);
+        if (button.isConnected && root.contains(button)) status('已复制代码。');
       } catch {
-        button.setAttribute('aria-label', '复制失败');
-        status('浏览器未允许复制，请选中代码后手动复制。');
+        if (button.isConnected && root.contains(button))
+          status('浏览器未允许复制，请选中代码后手动复制。');
       }
     };
     const wrapButton = document.createElement('button');

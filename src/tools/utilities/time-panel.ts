@@ -1,8 +1,9 @@
+import { createToast } from '../../toast';
 import markup from './time-panel.html?raw';
 import { timestampDate, formatDate, parseDate } from './time';
 import {
   element,
-  copyActions,
+  copyAction,
   decorateCopyButtons,
   updateCopyButtons,
 } from './ui';
@@ -10,8 +11,8 @@ import { mountOptionTabs } from '../shared/option-tabs';
 export function mountTime(root: HTMLElement): () => void {
   root.innerHTML = markup;
   decorateCopyButtons(root);
-  const status = element(root, 'utility-status');
-  const copies = copyActions(status);
+  const toast = createToast();
+  const copy = copyAction(toast.show, () => events.signal.aborted);
   const events = new AbortController();
   const disposeTabs = ['time-zone', 'time-unit'].map((id) =>
     mountOptionTabs(element<HTMLSelectElement>(root, id)),
@@ -24,8 +25,8 @@ export function mountTime(root: HTMLElement): () => void {
   const utc = () => input('time-zone').value === 'utc';
   element(root, 'zone-name').textContent =
     `本地：${Intl.DateTimeFormat().resolvedOptions().timeZone}`;
-  function convert(direction: 'date' | 'stamp') {
-    status.textContent = '';
+  function convert(direction: 'date' | 'stamp', report = true) {
+    toast.show('');
     try {
       if (direction === 'date') {
         const date = timestampDate(
@@ -39,16 +40,15 @@ export function mountTime(root: HTMLElement): () => void {
         input('stamp-output').value =
           `秒：${Math.floor(date.getTime() / 1000)}\n毫秒：${date.getTime()}`;
       }
-      status.textContent = '转换完成';
+      if (report) toast.show('转换完成');
     } catch (error) {
       input(direction === 'date' ? 'date-output' : 'stamp-output').value = '';
-      status.textContent =
-        error instanceof Error ? error.message : String(error);
+      toast.show(error instanceof Error ? error.message : String(error));
     } finally {
       updateCopyButtons(root);
     }
   }
-  function now() {
+  function now(report = true) {
     const date = new Date();
     input('timestamp').value = String(
       input('time-unit').value === 'seconds'
@@ -56,10 +56,10 @@ export function mountTime(root: HTMLElement): () => void {
         : date.getTime(),
     );
     input('date-input').value = formatDate(date, utc());
-    convert('date');
-    convert('stamp');
+    convert('date', false);
+    convert('stamp', report);
   }
-  element(root, 'time-now').addEventListener('click', now, {
+  element(root, 'time-now').addEventListener('click', () => now(), {
     signal: events.signal,
   });
   element(root, 'time-convert').addEventListener(
@@ -75,7 +75,7 @@ export function mountTime(root: HTMLElement): () => void {
   function clearResults() {
     input('date-output').value = '';
     input('stamp-output').value = '';
-    status.textContent = '';
+    toast.show('');
     updateCopyButtons(root);
   }
   root.addEventListener('input', clearResults, { signal: events.signal });
@@ -85,16 +85,14 @@ export function mountTime(root: HTMLElement): () => void {
     ['copy-stamp', 'stamp-output'],
   ]) {
     const node = element<HTMLButtonElement>(root, button);
-    node.addEventListener(
-      'click',
-      () => void copies.copy(node, input(target).value),
-      { signal: events.signal },
-    );
+    node.addEventListener('click', () => void copy(node, input(target).value), {
+      signal: events.signal,
+    });
   }
-  now();
+  now(false);
   return () => {
     events.abort();
-    copies.dispose();
+    toast.dispose();
     disposeTabs.forEach((dispose) => dispose());
   };
 }

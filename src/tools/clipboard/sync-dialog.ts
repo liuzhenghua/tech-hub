@@ -138,9 +138,9 @@ export function mountClipboardSync(
     throw Error('仓库持续更新，请稍后再同步。');
   }
 
-  function promptForPassphrase(text = '') {
+  function promptForPassphrase() {
     form.hidden = false;
-    showStatus(text);
+    showStatus('');
     if (!dialog.open) dialog.showModal();
     passphrase.focus();
   }
@@ -157,8 +157,8 @@ export function mountClipboardSync(
       const token = await unlockTokenBox(config.tokenBox, secret).catch(
         (error: Error) => {
           if (!signal.aborted) {
-            message('');
-            promptForPassphrase(error.message);
+            promptForPassphrase();
+            message(error.message, true);
           }
           return null;
         },
