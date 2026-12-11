@@ -39,7 +39,6 @@ function layerDefaults(id: string, attributes: Attributes, neutral: boolean) {
   const { style } = attributes;
   return [
     !attributes.labelPosition && `${id}.label.near: top-left`,
-    !style?.fontSize && `${id}.style.font-size: 15`,
     !style?.fontColor && neutral && `${id}.style.font-color: "#59635D"`,
     !style?.fill && neutral && `${id}.style.fill: "${layerFill}"`,
     !style?.stroke && neutral && `${id}.style.stroke: "#D6DAD4"`,
@@ -224,7 +223,12 @@ function clearLabelCorners({ diagram }: CompileResponse) {
 }
 
 async function renderDiagram(engine: D2, source: string) {
-  const themed = `vars.d2-config.theme: 1\n${source}`;
+  const themed = [
+    'vars.d2-config.theme: 1',
+    '**.style.font-size: 14',
+    '(** -> **)[*].style.font-size: 14',
+    source,
+  ].join('\n');
   let compiled = await engine.compile(themed, renderOptions);
   const layout = compactLayers(compiled);
   const styles = compactShapes(compiled);
