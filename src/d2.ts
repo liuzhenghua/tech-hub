@@ -208,17 +208,28 @@ function clearLabelCorners({ diagram }: CompileResponse) {
     const segment = segments.find(
       ({ offset, size }) => middle >= offset && middle <= offset + size,
     );
-    if (!segment || segment.dy !== 0 || segment.size < edge.labelWidth + 16)
-      continue;
+    if (!segment) continue;
+    const labelExtent = segment.dy === 0 ? edge.labelWidth : edge.labelHeight;
     const clearance = Math.min(
       middle - segment.offset,
       segment.offset + segment.size - middle,
     );
-    if (clearance >= edge.labelWidth / 2 + 8) continue;
+    if (clearance >= labelExtent / 2 + 8) continue;
 
-    // Place the label above the straight segment, clear of both bends.
-    edge.labelPosition = segment.dx > 0 ? 'UNLOCKED_TOP' : 'UNLOCKED_BOTTOM';
-    edge.labelPercentage = (segment.offset + segment.size / 2) / length;
+    const horizontal = segments.find(
+      ({ dy, size }) => dy === 0 && size >= edge.labelWidth + 16,
+    );
+    const straight =
+      horizontal ??
+      segments.find(
+        ({ dx, size }, i) => dx === 0 && i > 0 && size >= edge.labelHeight + 24,
+      );
+    if (!straight) continue;
+
+    // Keep the label above a horizontal run or to the right of a vertical run.
+    edge.labelPosition =
+      straight.dx > 0 || straight.dy > 0 ? 'UNLOCKED_TOP' : 'UNLOCKED_BOTTOM';
+    edge.labelPercentage = (straight.offset + straight.size / 2) / length;
   }
 }
 
