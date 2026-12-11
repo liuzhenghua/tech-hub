@@ -235,7 +235,13 @@ async function renderDiagram(engine: D2, source: string) {
   const hasContainers = compiled.diagram.shapes.some(({ id }) =>
     id.includes('.'),
   );
-  const useCompactElk = hasContainers && !compiled.diagram.config?.layoutEngine;
+  const isFlatGraph =
+    compiled.diagram.connections.length > 0 &&
+    compiled.diagram.shapes.every(({ type }) =>
+      ['rectangle', 'cylinder'].includes(type),
+    );
+  const useCompactElk =
+    (hasContainers || isFlatGraph) && !compiled.diagram.config?.layoutEngine;
   if (layout || styles.length) {
     try {
       compiled = await engine.compile(

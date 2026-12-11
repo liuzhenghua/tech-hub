@@ -8,22 +8,31 @@ export function mountDocumentExport(
   const menu = document.querySelector<HTMLDetailsElement>('#document-export')!;
   const events = new AbortController();
   const disposeHtmlExport = mountHtmlExport(snapshot, status);
-  document.getElementById('copy-markdown')!.addEventListener(
-    'click',
-    async () => {
-      const current = snapshot();
-      if (!current) return;
-      try {
-        await navigator.clipboard.writeText(current.markdown);
-        if (!events.signal.aborted && snapshot() === current)
-          status('已复制 Markdown 全文。', 2000);
-      } catch {
-        if (!events.signal.aborted && snapshot() === current)
-          status('复制失败，请允许剪贴板访问，或导出 Markdown 文件。', 4000);
-      }
-    },
-    { signal: events.signal },
-  );
+  const copyMenu =
+    document.querySelector<HTMLDetailsElement>('#document-copy')!;
+  for (const [id, field, message] of [
+    ['copy-markdown', 'markdown', '已复制 Markdown 全文。'],
+    ['copy-path', 'path', '已复制文档路径。'],
+  ] as const) {
+    document.getElementById(id)!.addEventListener(
+      'click',
+      async () => {
+        const current = snapshot();
+        if (!current) return;
+        copyMenu.querySelector('summary')?.focus();
+        copyMenu.open = false;
+        try {
+          await navigator.clipboard.writeText(current[field]);
+          if (!events.signal.aborted && snapshot() === current)
+            status(message, 2000);
+        } catch {
+          if (!events.signal.aborted && snapshot() === current)
+            status('复制失败，请允许剪贴板访问后重试。', 4000);
+        }
+      },
+      { signal: events.signal },
+    );
+  }
   document.getElementById('export-markdown')!.addEventListener(
     'click',
     () => {
@@ -63,15 +72,23 @@ export function mountDocumentExport(
   document.addEventListener(
     'click',
     (event) => {
-      if (event.target instanceof Node && !menu.contains(event.target))
-        menu.open = false;
+      if (!(event.target instanceof Node)) return;
+      for (const details of [copyMenu, menu]) {
+        if (!details.contains(event.target)) details.open = false;
+      }
     },
     { signal: events.signal },
   );
   document.addEventListener(
     'keydown',
     (event) => {
-      if (event.key === 'Escape') menu.open = false;
+      if (event.key !== 'Escape') return;
+      for (const details of [copyMenu, menu]) {
+        if (!details.open) continue;
+        if (details.contains(document.activeElement))
+          details.querySelector('summary')?.focus();
+        details.open = false;
+      }
     },
     { signal: events.signal },
   );

@@ -39,9 +39,13 @@
       <div class="document-actions">
         <button id="back-to-docs" class="back-button">← 返回文档</button>
         <div id="doc-head"></div>
-        <button id="copy-markdown" class="copy-markdown" disabled>
-          复制 Markdown
-        </button>
+        <details id="document-copy" class="document-copy">
+          <summary>复制 ▾</summary>
+          <div class="export-options">
+            <button id="copy-markdown" disabled>复制 Markdown</button>
+            <button id="copy-path" disabled>复制路径</button>
+          </div>
+        </details>
         <details id="document-export" class="document-export">
           <summary>导出 ▾</summary>
           <div class="export-options">

@@ -25,7 +25,7 @@ export function createReader(
   let generation = 0;
   let loaded: { path: string; markdown: string } | null = null;
   const actionButtons = document.querySelectorAll<HTMLButtonElement>(
-    '#copy-markdown,#export-markdown,#export-html,#export-bundle,#export-pdf',
+    '#copy-markdown,#copy-path,#export-markdown,#export-html,#export-bundle,#export-pdf',
   );
   let images: ReturnType<typeof prepareDocumentImages> | undefined;
   function clear() {
@@ -50,13 +50,13 @@ export function createReader(
     const id = generation;
     status('');
     const loading = documentLoading('reader');
-    elements.path.textContent = path.split('/').join(' / ');
+    elements.path.textContent = path;
     elements.body.setAttribute('aria-busy', 'true');
     elements.body.append(loading);
     try {
       const markdown = await session.read(path);
       if (id !== generation) return;
-      elements.path.textContent = path.split('/').join(' / ');
+      elements.path.textContent = path;
       const fragment = markdownFragment(parseFrontMatter(markdown).body);
       images = prepareDocumentImages(
         fragment,

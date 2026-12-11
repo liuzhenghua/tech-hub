@@ -549,7 +549,9 @@ article {
   color: var(--muted);
   flex: 1;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   margin: 0;
 }
 #document {
@@ -1125,16 +1127,17 @@ body > header {
   margin: 0;
   flex-shrink: 0;
 }
-.copy-markdown {
+.document-copy {
   flex-shrink: 0;
   margin-left: auto;
   white-space: nowrap;
 }
+.document-copy,
 .document-export {
   flex-shrink: 0;
   position: relative;
 }
-.copy-markdown,
+.document-copy summary,
 .document-export summary {
   cursor: pointer;
   list-style: none;
@@ -1145,8 +1148,21 @@ body > header {
   border-radius: 8px;
   background: var(--surface);
 }
+.document-copy summary::-webkit-details-marker,
 .document-export summary::-webkit-details-marker {
   display: none;
+}
+@media (max-width: 600px) {
+  .document-actions {
+    gap: 8px;
+  }
+  #doc-head {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .document-copy .export-options {
+    min-width: 150px;
+  }
 }
 .export-options {
   position: absolute;
