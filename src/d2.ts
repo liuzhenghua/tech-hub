@@ -19,6 +19,13 @@ const compactSpacing = [
   'vars.d2-config.data.elk-padding: "[top=32,left=20,bottom=18,right=20]"',
 ].join('\n');
 
+const flatSpacing = [
+  'vars.d2-config.data.elk-nodeNode: 14',
+  'vars.d2-config.data.elk-nodeNodeBetweenLayers: 20',
+  'vars.d2-config.data.elk-edgeNodeBetweenLayers: 8',
+  'vars.d2-config.data.elk-edgeEdgeBetweenLayers: 10',
+].join('\n');
+
 const componentFill = '#F4F4F2';
 const layerFill = '#F9F9F7';
 
@@ -233,6 +240,191 @@ function clearLabelCorners({ diagram }: CompileResponse) {
   }
 }
 
+function balanceTerminalBranches({ diagram, graph }: CompileResponse) {
+  const direction = graph.root?.attributes.direction?.value;
+  if (direction && direction !== 'down') return;
+  for (const source of diagram.shapes) {
+    const outgoing = diagram.connections.filter(({ src }) => src === source.id);
+    if (outgoing.length !== 2 || source.type !== 'rectangle') continue;
+    const branches = outgoing.map((edge) => ({
+      edge,
+      target: diagram.shapes.find(({ id }) => id === edge.dst),
+    }));
+    const [left, right] = branches.sort(
+      (a, b) => (a.target?.pos.x ?? 0) - (b.target?.pos.x ?? 0),
+    );
+    if (
+      !left.target ||
+      !right.target ||
+      left.target.pos.y !== right.target.pos.y
+    )
+      continue;
+    if (
+      branches.some(
+        ({ edge, target }) =>
+          target?.type !== 'rectangle' ||
+          !['INSIDE_MIDDLE_CENTER', ''].includes(edge.labelPosition) ||
+          diagram.connections.some(
+            (other) =>
+              other.src === edge.dst ||
+              (other !== edge && other.dst === edge.dst),
+          ),
+      )
+    )
+      continue;
+
+    const startY = source.pos.y + source.height;
+    const endY = left.target.pos.y;
+    const center = source.pos.x + source.width / 2;
+    const leftX = left.target.pos.x + left.target.width / 2;
+    const rightX = right.target.pos.x + right.target.width / 2;
+    const inset = Math.min(
+      source.width / 4,
+      (center - leftX) / 2,
+      (rightX - center) / 2,
+    );
+    const labelHeight = Math.max(left.edge.labelHeight, right.edge.labelHeight);
+    if (inset < 8 || endY - startY < labelHeight + 28) continue;
+    if (
+      rightX - leftX <
+      (left.edge.labelWidth + right.edge.labelWidth) / 2 + 12
+    )
+      continue;
+    if (
+      diagram.shapes.some(
+        ({ pos, width, height }) =>
+          pos.y < endY &&
+          pos.y + height > startY &&
+          pos.x < rightX &&
+          pos.x + width > leftX,
+      )
+    )
+      continue;
+
+    const bendY = startY + 12;
+    const labelY = (bendY + endY) / 2;
+    const isLastRow = diagram.shapes.every(({ pos }) => pos.y <= endY);
+    const arrowGap = isLastRow && labelHeight > 0 ? 8 : 0;
+    const arrowY = endY + arrowGap;
+    left.target.pos.y = arrowY;
+    right.target.pos.y = arrowY;
+    for (const [edge, startX, endX] of [
+      [left.edge, center - inset, leftX],
+      [right.edge, center + inset, rightX],
+    ] as const) {
+      edge.route = [
+        { x: startX, y: startY },
+        { x: startX, y: bendY },
+        { x: endX, y: bendY },
+        { x: endX, y: arrowY },
+      ];
+      edge.isCurve = false;
+      edge.labelPosition = 'UNLOCKED_MIDDLE';
+      edge.labelPercentage =
+        1 - (arrowY - labelY) / (arrowY - startY + Math.abs(endX - startX));
+    }
+  }
+}
+
+function balanceRightBranchPorts(
+  source: CompileResponse['diagram']['shapes'][number],
+  upper: CompileResponse['diagram']['connections'][number],
+  lower: CompileResponse['diagram']['connections'][number],
+  diagram: CompileResponse['diagram'],
+) {
+  const target = diagram.shapes.find(({ id }) => id === lower.dst);
+  if (target?.type !== 'rectangle' || source.type !== 'rectangle') return;
+  if (
+    diagram.connections.some((edge) => edge !== lower && edge.dst === lower.dst)
+  )
+    return;
+  const portGap = 14;
+  const upperEnd = upper.route[3].y;
+  const lowerEnd = Math.max(
+    lower.route[3].y,
+    2 * (source.pos.y + 5) + portGap - upperEnd,
+  );
+  const center = (upperEnd + lowerEnd) / 2;
+  if (
+    lowerEnd > target.pos.y + target.height - 8 ||
+    center + portGap / 2 > source.pos.y + source.height - 7
+  )
+    return;
+  if ((lowerEnd - upperEnd - portGap) / 2 < 16) return;
+  upper.route[0].y = upper.route[1].y = center - portGap / 2;
+  lower.route[0].y = lower.route[1].y = center + portGap / 2;
+  lower.route[2].y = lower.route[3].y = lowerEnd;
+}
+
+function alignRightBranchBends({ diagram }: CompileResponse) {
+  for (const source of diagram.shapes) {
+    const edges = diagram.connections.filter(({ src }) => src === source.id);
+    if (
+      edges.length !== 2 ||
+      edges.some(
+        ({ route, isCurve }) =>
+          isCurve || route.length !== 4 || route.some((point) => !point),
+      )
+    )
+      continue;
+    const [upperEdge, lowerEdge] = edges.sort(
+      (a, b) => a.route[0].y - b.route[0].y,
+    );
+    const { route: upper } = upperEdge;
+    const { route: lower } = lowerEdge;
+    if (
+      [upper, lower].some(
+        ([start, bend, turn, end]) =>
+          start.y !== bend.y ||
+          bend.x !== turn.x ||
+          turn.y !== end.y ||
+          start.x >= bend.x ||
+          bend.x >= end.x,
+      )
+    )
+      continue;
+    if (upper[2].y >= upper[1].y || lower[2].y <= lower[1].y) continue;
+
+    // Share the bend column when the two turns head away from one another.
+    const x = Math.min(upper[1].x, lower[1].x);
+    const route = upper[1].x > x ? upper : lower;
+    const [, bend, turn, end] = route;
+    if (
+      diagram.shapes.some(
+        ({ pos, width, height }) =>
+          pos.x > source.pos.x + source.width &&
+          pos.x < end.x &&
+          pos.x + width > x &&
+          pos.y < Math.max(bend.y, turn.y) &&
+          pos.y + height > Math.min(bend.y, turn.y),
+      )
+    )
+      continue;
+    bend.x = turn.x = x;
+    balanceRightBranchPorts(source, upperEdge, lowerEdge, diagram);
+
+    const labelInset = 16;
+    if (
+      edges.every(
+        ({ label, labelWidth, labelPosition, route }) =>
+          label &&
+          labelPosition === 'INSIDE_MIDDLE_CENTER' &&
+          route[3].x - x >= labelInset + labelWidth + 12,
+      )
+    ) {
+      for (const edge of edges) {
+        const [start, elbow, corner, target] = edge.route;
+        const turnLength = Math.abs(corner.y - elbow.y);
+        const routeLength = target.x - start.x + turnLength;
+        edge.labelPosition = 'UNLOCKED_MIDDLE';
+        edge.labelPercentage =
+          (x - start.x + turnLength + labelInset + edge.labelWidth / 2) /
+          routeLength;
+      }
+    }
+  }
+}
+
 async function renderDiagram(engine: D2, source: string) {
   const themed = [
     'vars.d2-config.theme: 1',
@@ -247,6 +439,7 @@ async function renderDiagram(engine: D2, source: string) {
     id.includes('.'),
   );
   const isFlatGraph =
+    !hasContainers &&
     compiled.diagram.connections.length > 0 &&
     compiled.diagram.shapes.every(({ type }) =>
       ['rectangle', 'cylinder'].includes(type),
@@ -255,13 +448,14 @@ async function renderDiagram(engine: D2, source: string) {
     (hasContainers || isFlatGraph) && !compiled.diagram.config?.layoutEngine;
   if (layout || styles.length) {
     try {
+      const spacing = isFlatGraph ? flatSpacing : compactSpacing;
       compiled = await engine.compile(
-        [useCompactElk ? compactSpacing : '', themed, layout, ...styles].join(
-          '\n',
-        ),
+        [useCompactElk ? spacing : '', themed, layout, ...styles].join('\n'),
         { ...renderOptions, ...(useCompactElk && { layout: 'elk' }) },
       );
       if (useCompactElk && !layout) alignStackedContainers(compiled);
+      if (useCompactElk && isFlatGraph) balanceTerminalBranches(compiled);
+      if (useCompactElk) alignRightBranchBends(compiled);
       if (useCompactElk) clearLabelCorners(compiled);
     } catch {
       // Fall back to the successfully compiled authored layout.
