@@ -132,17 +132,16 @@ function compactLayers({ diagram, graph }: CompileResponse) {
   ].join('\n');
 }
 
-function alignMixedContainers({ diagram, graph }: CompileResponse) {
+function alignStackedContainers({ diagram, graph }: CompileResponse) {
   const root = graph.root?.attributes;
   if (root?.gridRows || root?.gridColumns) return;
-  if (root?.direction?.value && root.direction.value !== 'down') return;
   const topLevel = diagram.shapes.filter(({ id }) => !id.includes('.'));
   const containers = topLevel.filter(
     ({ id, type }) =>
       type === 'rectangle' &&
       diagram.shapes.some((shape) => shape.id.startsWith(id + '.')),
   );
-  if (containers.length < 2 || containers.length === topLevel.length) return;
+  if (containers.length < 2) return;
   const ids = new Set(containers.map(({ id }) => id));
   if (diagram.connections.some(({ src, dst }) => ids.has(src) || ids.has(dst)))
     return;
@@ -163,6 +162,11 @@ function alignMixedContainers({ diagram, graph }: CompileResponse) {
     return;
   const left = Math.min(...containers.map(({ pos }) => pos.x));
   const right = Math.max(...containers.map(({ pos, width }) => pos.x + width));
+  const commonLeft = Math.max(...containers.map(({ pos }) => pos.x));
+  const commonRight = Math.min(
+    ...containers.map(({ pos, width }) => pos.x + width),
+  );
+  if (commonLeft >= commonRight) return;
   if (
     topLevel.some(
       ({ id, pos, width, height }) =>
@@ -236,7 +240,7 @@ async function renderDiagram(engine: D2, source: string) {
         ),
         { ...renderOptions, ...(useCompactElk && { layout: 'elk' }) },
       );
-      if (useCompactElk && !layout) alignMixedContainers(compiled);
+      if (useCompactElk && !layout) alignStackedContainers(compiled);
       if (useCompactElk) clearLabelCorners(compiled);
     } catch {
       // Fall back to the successfully compiled authored layout.

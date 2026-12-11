@@ -31,6 +31,7 @@ export function mountClipboardSync(
     '#clipboard-sync-dialog',
   )!;
   const open = root.querySelector<HTMLButtonElement>('#clipboard-sync-open')!;
+  const syncLabel = open.querySelector('span')!;
   const form = dialog.querySelector('form')!;
   const passphrase = dialog.querySelector('input')!;
   const choices = dialog.querySelector<HTMLElement>('#clipboard-sync-choices')!;
@@ -133,7 +134,7 @@ export function mountClipboardSync(
         applied(merged);
         return;
       }
-      message('仓库已更新，正在重新合并…');
+      syncLabel.textContent = '正在重新合并…';
     }
     throw Error('仓库持续更新，请稍后再同步。');
   }
@@ -150,9 +151,10 @@ export function mountClipboardSync(
     operation = new AbortController();
     const { signal } = operation;
     open.setAttribute('aria-disabled', 'true');
+    syncLabel.textContent = '正在同步…';
     form.hidden = true;
     dialog.close();
-    message('正在同步…');
+    message('');
     try {
       const token = await unlockTokenBox(config.tokenBox, secret).catch(
         (error: Error) => {
@@ -173,6 +175,7 @@ export function mountClipboardSync(
     } finally {
       operation = undefined;
       open.removeAttribute('aria-disabled');
+      syncLabel.textContent = '同步';
     }
   }
 
@@ -193,19 +196,13 @@ export function mountClipboardSync(
 
   function cancel() {
     passphrase.value = '';
+    dialog.close();
     if (!operation) return;
     operation.abort();
     message('同步已取消。');
   }
 
-  close.addEventListener(
-    'click',
-    () => {
-      cancel();
-      dialog.close();
-    },
-    { signal: events.signal },
-  );
+  close.addEventListener('click', cancel, { signal: events.signal });
   dialog.addEventListener('cancel', cancel, { signal: events.signal });
   form.addEventListener(
     'submit',
