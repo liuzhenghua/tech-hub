@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCatalog, type CatalogElements } from '../src/documents/catalog';
+import type { DocumentGroup } from '../src/documents/groups';
 import type { DocumentSession } from '../src/documents/session';
 
 // Minimal DOM surface for catalog interaction and asynchronous refresh regressions.
@@ -65,13 +66,13 @@ function fixture(t: { after(fn: () => void): void }) {
     source: null as object | null,
     config: { docsDir: 'docs', repo: 'repo' },
     entries: [entry],
-    preview: () => ({
+    preview: (_path: string) => ({
       title: '缓存主文档',
       text: '缓存摘要',
       standalone: true,
       searchText: '正文',
     }),
-    groups: () => [{ entry, children: [] }],
+    groups: (): DocumentGroup[] => [{ entry, children: [] }],
     buildIndex: () => {
       calls++;
       return new Promise<string[]>((done) => {
@@ -145,4 +146,66 @@ test('real indexing failures use collapsed details and retry removes the notice 
   );
   await finish([]);
   assert.doesNotMatch(elements.files.textContent, /暂未更新|查看详情/);
+});
+
+test('title matches for Git precede newer body and path matches in the catalog', (t) => {
+  const { catalog, elements, session } = fixture(t);
+  const body = { path: 'docs/workflow.md', sha: 'body', modifiedAt: 4 };
+  const path = { path: 'docs/git-notes.md', sha: 'path', modifiedAt: 3 };
+  const main = { path: 'docs/guide.md', sha: 'main', modifiedAt: 1 };
+  const parent = { path: 'docs/tools/main.md', sha: 'parent', modifiedAt: 2 };
+  const child = { path: 'docs/tools/version-control.md', sha: 'child' };
+  const previews = {
+    [body.path]: {
+      title: '工作流程',
+      text: '使用 git',
+      standalone: true,
+      searchText: '',
+    },
+    [path.path]: { title: '笔记', text: '', standalone: true, searchText: '' },
+    [main.path]: {
+      title: 'Git 指南',
+      text: '',
+      standalone: true,
+      searchText: '',
+    },
+    [parent.path]: {
+      title: '开发工具',
+      text: '',
+      standalone: true,
+      searchText: '',
+    },
+    [child.path]: {
+      title: 'Git 配置',
+      text: '',
+      standalone: false,
+      searchText: '',
+    },
+  };
+  session.preview = (path) => previews[path];
+  session.groups = () => [
+    { entry: body, children: [] },
+    { entry: path, children: [] },
+    { entry: main, children: [] },
+    { entry: parent, children: [child] },
+  ];
+  const resultPaths = () =>
+    elements.files.children.map((card) => card.dataset.path);
+
+  catalog.reset();
+  assert.deepEqual(resultPaths(), [
+    body.path,
+    path.path,
+    parent.path,
+    main.path,
+  ]);
+
+  elements.search.value = ' git ';
+  elements.search.dispatchEvent(new Event('input'));
+  assert.deepEqual(resultPaths(), [
+    parent.path,
+    main.path,
+    body.path,
+    path.path,
+  ]);
 });

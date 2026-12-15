@@ -5,6 +5,7 @@ import { matchingGroupDocuments } from './groups';
 import { categoryOf } from './preview';
 import { documentLoading } from '../components/document-loading';
 import { compareModificationTimes } from './modification-times';
+import type { DocumentEntry } from './types';
 
 export interface CatalogElements {
   categories: HTMLElement;
@@ -23,17 +24,13 @@ export function createCatalog(
     indexing = false;
   let failures: string[] = [];
   const events = new AbortController();
-  function cardFor(group: DocumentGroup, query: string) {
+  function cardFor(
+    group: DocumentGroup,
+    visibleChildren: DocumentEntry[],
+    searching: boolean,
+  ) {
     const path = group.entry.path;
     const preview = session.preview(path);
-    const searching = !!query.trim();
-    const visibleChildren = searching
-      ? matchingGroupDocuments(
-          group,
-          (path) => session.preview(path),
-          query,
-        ).filter((entry) => entry.path !== path)
-      : group.children;
     const card = document.createElement('div');
     card.className = 'document-card';
     card.dataset.path = path;
@@ -169,17 +166,30 @@ export function createCatalog(
       .groups()
       .filter((group) => session.preview(group.entry.path));
     renderCategories(groups);
-    const query = elements.search.value;
-    const items = groups.filter(
-      (group) =>
-        (!category ||
-          categoryOf(group.entry.path, session.config.docsDir || '') ===
-            category) &&
-        (!query.trim() ||
-          matchingGroupDocuments(group, (path) => session.preview(path), query)
-            .length > 0),
+    const query = elements.search.value.trim().toLowerCase();
+    const preview = (path: string) => session.preview(path);
+    const items = groups.flatMap((group) => {
+      const path = group.entry.path;
+      if (
+        category &&
+        categoryOf(path, session.config.docsDir || '') !== category
+      )
+        return [];
+      if (!query)
+        return [{ group, visibleChildren: group.children, titleMatch: false }];
+      const matches = matchingGroupDocuments(group, preview, query);
+      if (!matches.length) return [];
+      const titleMatch = matches.some((entry) =>
+        preview(entry.path)?.title?.toLowerCase().includes(query),
+      );
+      const visibleChildren = matches.filter((entry) => entry.path !== path);
+      return [{ group, visibleChildren, titleMatch }];
+    });
+    items.sort(
+      (a, b) =>
+        Number(b.titleMatch) - Number(a.titleMatch) ||
+        compareModificationTimes(a.group.entry, b.group.entry),
     );
-    items.sort((a, b) => compareModificationTimes(a.entry, b.entry));
     elements.total.textContent =
       category || query
         ? `${items.length} / ${groups.length} 篇主文档`
@@ -188,7 +198,8 @@ export function createCatalog(
     if (indexing) elements.total.textContent += ' · 正在更新排序时间';
     else if (groups.some((group) => !Number.isFinite(group.entry.modifiedAt)))
       elements.total.textContent += ' · 部分修改时间未获取';
-    for (const group of items) elements.files.append(cardFor(group, query));
+    for (const { group, visibleChildren } of items)
+      elements.files.append(cardFor(group, visibleChildren, Boolean(query)));
     if (!items.length && indexing)
       elements.files.append(documentLoading('catalog'));
     else if (!items.length) elements.files.textContent = '没有匹配的文档。';
