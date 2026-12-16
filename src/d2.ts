@@ -528,6 +528,54 @@ function straightenDownwardEntries({ diagram, graph }: CompileResponse) {
   }
 }
 
+function straightenReturnCorridors({ diagram }: CompileResponse) {
+  for (const edge of diagram.connections) {
+    const route = edge.route;
+    if (
+      !edge.strokeDash ||
+      edge.isCurve ||
+      route.length !== 8 ||
+      route.some((point) => !point)
+    )
+      continue;
+    const [, bottom, entry, before, after, exit, top] = route;
+    if (
+      bottom.y !== entry.y ||
+      entry.x !== before.x ||
+      before.y !== after.y ||
+      after.x !== exit.x ||
+      exit.y !== top.y ||
+      !(exit.y < after.y && before.y < entry.y) ||
+      Math.abs(entry.x - exit.x) > 32 ||
+      Math.min(entry.x, exit.x) <= Math.max(bottom.x, top.x)
+    )
+      continue;
+
+    const left = Math.min(entry.x, exit.x);
+    const right = Math.max(entry.x, exit.x);
+    if (
+      diagram.shapes.some(
+        ({ pos, width, height }) =>
+          pos.x <= right + 8 &&
+          pos.x + width >= left - 8 &&
+          pos.y <= entry.y &&
+          pos.y + height >= exit.y,
+      )
+    )
+      continue;
+
+    // Use the outer column for the full return so the short jog disappears.
+    edge.route = [
+      route[0],
+      bottom,
+      { x: right, y: entry.y },
+      { x: right, y: exit.y },
+      top,
+      route[7],
+    ];
+  }
+}
+
 async function renderDiagram(engine: D2, source: string) {
   const themed = [
     'vars.d2-config.theme: 1',
@@ -561,6 +609,7 @@ async function renderDiagram(engine: D2, source: string) {
       if (useCompactElk && isFlatGraph) separateFeedbackEdges(compiled);
       if (useCompactElk && isFlatGraph) straightenDownwardEntries(compiled);
       if (useCompactElk) alignRightBranchBends(compiled);
+      if (useCompactElk) straightenReturnCorridors(compiled);
       if (useCompactElk) clearLabelCorners(compiled);
     } catch {
       // Fall back to the successfully compiled authored layout.
