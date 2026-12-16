@@ -4,7 +4,7 @@ import type { ToolDefinition, CryptoParameters } from './types';
 import { readState, writeState } from './storage';
 import { renderJSONTree } from './tree';
 import { renderMarkdown } from '../../markdown';
-import { marked } from 'marked';
+import { markdownParser as marked } from '../../markdown-parser';
 import DOMPurify from 'dompurify';
 import { encodeBytes } from './bytes';
 import { mountOptionTabs } from './option-tabs';

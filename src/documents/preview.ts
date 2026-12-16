@@ -1,4 +1,4 @@
-import { marked } from 'marked';
+import { markdownParser as marked } from '../markdown-parser';
 import { parseFrontMatter } from './front-matter';
 import DOMPurify from 'dompurify';
 import type { Preview, DocumentEntry } from './types';

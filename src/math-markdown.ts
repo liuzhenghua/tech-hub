@@ -1,3 +1,4 @@
+import { chineseStrong } from './markdown-parser';
 import { Marked, type TokenizerAndRendererExtension } from 'marked';
 
 const escapeAttribute = (value: string) =>
@@ -28,6 +29,6 @@ function mathExtension(display: boolean): TokenizerAndRendererExtension {
     },
   };
 }
-export const mathMarkdown = new Marked({
+export const mathMarkdown = new Marked(chineseStrong, {
   extensions: [mathExtension(true), mathExtension(false)],
 });
