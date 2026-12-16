@@ -20,7 +20,8 @@ export function createReader(
   session: DocumentSession,
   status: (text: string, duration?: number) => void,
   open: (path: string, anchor?: string) => void,
-  onClear: () => void = () => {},
+  onTitle: (title: string) => void,
+  onClear: () => void,
 ) {
   let generation = 0;
   let loaded: { path: string; markdown: string } | null = null;
@@ -57,7 +58,8 @@ export function createReader(
       const markdown = await session.read(path);
       if (id !== generation) return;
       elements.path.textContent = path;
-      const fragment = markdownFragment(parseFrontMatter(markdown).body);
+      const metadata = parseFrontMatter(markdown);
+      const fragment = markdownFragment(metadata.body);
       images = prepareDocumentImages(
         fragment,
         path,
@@ -99,6 +101,11 @@ export function createReader(
         } else node.removeAttribute('href');
       }
       elements.body.replaceChildren(fragment);
+      onTitle(
+        metadata.title ||
+          elements.body.querySelector('h1')?.textContent?.trim() ||
+          path.split('/').pop()!.replace(/\.md$/i, ''),
+      );
       const imageLoading = images.load();
       enhanceCodeBlocks(elements.body, status);
       const ids = new Map<string, number>();

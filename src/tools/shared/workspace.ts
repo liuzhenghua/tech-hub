@@ -1,5 +1,6 @@
 import { setPageMetadata } from '../../page-metadata';
 import { recordUsage } from '../../tool-usage';
+import { createPanelSwitcher } from './panel-switcher';
 export interface WorkspaceTool {
   title: string;
   mount: (root: HTMLElement) => () => void;
@@ -12,6 +13,7 @@ export function mountToolWorkspace(
   redirects: Record<string, string> = {},
 ): () => void {
   const host = root.querySelector<HTMLElement>('#tool-workspace')!;
+  const showPanel = createPanelSwitcher(host);
   const events = new AbortController();
   const panels = new Map<string, HTMLElement>();
   const disposers: (() => void)[] = [];
@@ -19,7 +21,7 @@ export function mountToolWorkspace(
   function createPanel(mode: string) {
     const panel = document.createElement('section');
     panel.className = 'tool-workspace-panel';
-    host.replaceChildren(panel);
+    showPanel(panel);
     const dispose = tools[mode].mount(panel);
     panels.set(mode, panel);
     disposers.push(dispose);
@@ -35,10 +37,11 @@ export function mountToolWorkspace(
     if (mode !== activeMode) recordUsage(mode, activeMode === undefined);
     activeMode = mode;
     const panel = panels.get(mode) ?? createPanel(mode);
-    host.replaceChildren(panel);
+    const restoreScroll = showPanel(panel);
     for (const button of root.querySelectorAll<HTMLElement>('[data-mode]'))
       button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
     document.body.dataset.tool = mode;
+    restoreScroll?.();
     setPageMetadata(
       tools[mode].title,
       mode === 'clipboard' ? 'clipboard' : 'tools',

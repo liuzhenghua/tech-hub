@@ -6,6 +6,7 @@ import { createReader } from '../documents/reader';
 import { mountDocumentExport } from '../documents/export';
 import { mountBundleExport } from '../documents/bundle-export';
 import { createToast } from '../toast';
+import { setPageMetadata } from '../page-metadata';
 
 import template from './documents-page.html?raw';
 import type { PageServices } from './types';
@@ -41,6 +42,7 @@ export function mountPage(
     session,
     status,
     (path, anchor) => void openDocument(path, anchor),
+    (title) => setPageMetadata(title, 'docs'),
     () => bundleExport.cancel(),
   );
   const catalog = createCatalog(
@@ -57,6 +59,7 @@ export function mountPage(
     if (updateUrl) history.pushState(null, '', '#/docs');
     current = '';
     reader.clear();
+    setPageMetadata('文档', 'docs');
     element('doc-catalog').hidden = false;
     element('doc-detail').hidden = true;
     catalog.render();
@@ -67,6 +70,7 @@ export function mountPage(
     if (updateUrl && location.hash !== documentHash(path, anchor))
       history.pushState(null, '', documentHash(path, anchor));
     current = path;
+    setPageMetadata('文档', 'docs');
     element('doc-catalog').hidden = true;
     element('doc-detail').hidden = false;
     await reader.show(path, anchor);
@@ -145,6 +149,7 @@ export function mountPage(
       unlocking++;
       session.lock();
       reader.clear();
+      setPageMetadata('文档', 'docs');
       current = '';
       catalog.reset();
       element('workspace').hidden = true;

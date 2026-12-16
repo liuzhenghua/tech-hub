@@ -1,4 +1,5 @@
 import { mountEditorPanel } from './shared/editor-panel';
+import { createPanelSwitcher } from './shared/panel-switcher';
 import type { ToolDefinition } from './shared/types';
 
 const drafts = [1, 2, 3];
@@ -14,24 +15,27 @@ export function mountEditorDrafts(
   selector.setAttribute('aria-label', `${tool.title}草稿`);
 
   const events = new AbortController();
+  const showPanel = createPanelSwitcher(root);
   const panels = new Map<number, HTMLElement>();
   const disposers: (() => void)[] = [];
 
   function showDraft(draft: number) {
     let panel = panels.get(draft);
+    const isNew = !panel;
     if (!panel) {
       panel = document.createElement('div');
       panel.className = 'tool-workspace-panel';
-      root.replaceChildren(panel);
+      panels.set(draft, panel);
+    }
+    const restoreScroll = showPanel(panel);
+    if (isNew) {
       // Keep previous local content in the first draft.
       const storageId = draft === 1 ? tool.id : `${tool.id}-draft-${draft}`;
       disposers.push(mountEditorPanel(panel, tool, storageId));
-      panels.set(draft, panel);
-    } else if (root.firstChild !== panel) {
-      root.replaceChildren(panel);
     }
     const toolbar = panel.querySelector('.toolbar')!;
     if (selector.parentElement !== toolbar) toolbar.prepend(selector);
+    restoreScroll?.();
     buttons.forEach((button, index) =>
       button.setAttribute('aria-pressed', String(drafts[index] === draft)),
     );
