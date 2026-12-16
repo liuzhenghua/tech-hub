@@ -425,6 +425,109 @@ function alignRightBranchBends({ diagram }: CompileResponse) {
   }
 }
 
+function separateFeedbackEdges({ diagram, graph }: CompileResponse) {
+  const direction = graph.root?.attributes.direction?.value;
+  if (direction && direction !== 'down') return;
+  for (const edge of diagram.connections) {
+    if (!edge.label || edge.labelPosition !== 'INSIDE_MIDDLE_CENTER') continue;
+    const source = diagram.shapes.find(({ id }) => id === edge.src);
+    const target = diagram.shapes.find(({ id }) => id === edge.dst);
+    if (source?.type !== 'rectangle' || target?.type !== 'rectangle') continue;
+    if (source.pos.y <= target.pos.y + target.height) continue;
+    const reverse = diagram.connections.filter(
+      ({ src, dst }) => src === edge.dst && dst === edge.src,
+    );
+    if (reverse.length !== 1 || !reverse[0].label) continue;
+    if (
+      diagram.connections.filter(
+        ({ src, dst }) => src === edge.src && dst === edge.dst,
+      ).length !== 1
+    )
+      continue;
+
+    const startY = source.pos.y + source.height / 2;
+    const endY = target.pos.y + target.height / 2;
+    const left = Math.min(source.pos.x, target.pos.x);
+    const right = Math.max(source.pos.x, target.pos.x);
+    const bendX = left - 24;
+    if (
+      diagram.shapes.some(
+        ({ id, pos, width, height }) =>
+          id !== source.id &&
+          id !== target.id &&
+          pos.x <= right &&
+          pos.x + width >= bendX - edge.labelWidth - 12 &&
+          pos.y <= startY &&
+          pos.y + height >= endY,
+      )
+    )
+      continue;
+
+    edge.route = [
+      { x: source.pos.x, y: startY },
+      { x: bendX, y: startY },
+      { x: bendX, y: endY },
+      { x: target.pos.x, y: endY },
+    ];
+    edge.isCurve = false;
+    edge.labelPosition = 'UNLOCKED_TOP';
+    edge.labelPercentage =
+      (source.pos.x - bendX + (startY - endY) / 2) /
+      (source.pos.x + target.pos.x - 2 * bendX + startY - endY);
+  }
+}
+
+function straightenDownwardEntries({ diagram, graph }: CompileResponse) {
+  const direction = graph.root?.attributes.direction?.value;
+  if (direction && direction !== 'down') return;
+  for (const edge of diagram.connections) {
+    if (
+      edge.labelPosition !== 'INSIDE_MIDDLE_CENTER' ||
+      edge.route.length < 3 ||
+      edge.route.length > 4 ||
+      edge.route.some((point) => !point)
+    )
+      continue;
+    const source = diagram.shapes.find(({ id }) => id === edge.src);
+    if (source?.type !== 'rectangle') continue;
+    const start = edge.route[0];
+    const end = edge.route.at(-1);
+    if (
+      Math.abs(start.y - source.pos.y - source.height) > 2 ||
+      end.y - start.y < 36 ||
+      edge.route.some((point, i) => i > 0 && point.y < edge.route[i - 1].y)
+    )
+      continue;
+
+    const offset = Math.abs(start.x - end.x);
+    if (
+      offset < 24 &&
+      end.x >= source.pos.x + 8 &&
+      end.x <= source.pos.x + source.width - 8
+    ) {
+      edge.route = [{ x: end.x, y: source.pos.y + source.height }, end];
+      edge.isCurve = false;
+      continue;
+    }
+    if (offset < Math.max(32, edge.labelWidth / 2)) continue;
+    const y = (start.y + end.y) / 2;
+    if (
+      diagram.shapes.some(
+        ({ pos, width, height }) =>
+          pos.y < end.y &&
+          pos.y + height > start.y &&
+          pos.x < Math.max(start.x, end.x) &&
+          pos.x + width > Math.min(start.x, end.x),
+      )
+    )
+      continue;
+    edge.route = [start, { x: start.x, y }, { x: end.x, y }, end];
+    edge.isCurve = false;
+    edge.labelPosition =
+      start.x < end.x ? 'OUTSIDE_TOP_CENTER' : 'OUTSIDE_BOTTOM_CENTER';
+  }
+}
+
 async function renderDiagram(engine: D2, source: string) {
   const themed = [
     'vars.d2-config.theme: 1',
@@ -455,6 +558,8 @@ async function renderDiagram(engine: D2, source: string) {
       );
       if (useCompactElk && !layout) alignStackedContainers(compiled);
       if (useCompactElk && isFlatGraph) balanceTerminalBranches(compiled);
+      if (useCompactElk && isFlatGraph) separateFeedbackEdges(compiled);
+      if (useCompactElk && isFlatGraph) straightenDownwardEntries(compiled);
       if (useCompactElk) alignRightBranchBends(compiled);
       if (useCompactElk) clearLabelCorners(compiled);
     } catch {
