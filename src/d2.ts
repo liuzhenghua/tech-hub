@@ -117,18 +117,39 @@ function compactLayers({ diagram, graph }: CompileResponse) {
   )
     return '';
 
-  // Only stack a chain of containers in declaration order.
+  // An explicit downward direction also stacks independent containers.
   const transitions = new Set(
     diagram.connections.map(
       ({ src, dst }) => `${src.split('.')[0]}:${dst.split('.')[0]}`,
     ),
   );
+  const independent =
+    root?.direction?.value === 'down' &&
+    [...transitions].every((pair) => {
+      const [source, target] = pair.split(':');
+      return source === target;
+    });
   if (
+    !independent &&
     !topLevel
       .slice(1)
       .every(({ id }, i) => transitions.has(`${topLevel[i].id}:${id}`))
   )
     return '';
+
+  if (independent) {
+    return [
+      'grid-columns: 1',
+      'vertical-gap: 24',
+      ...layers
+        .filter(
+          ({ id }) =>
+            !graph.objects.find((object) => object?.id === id)?.attributes
+              .direction?.value,
+        )
+        .map(({ id }) => `${id}.direction: right`),
+    ].join('\n');
+  }
 
   const width = Math.max(...layers.map((layer) => layer.width));
   return [
