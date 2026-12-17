@@ -58,11 +58,21 @@ function compactShapes({ diagram, graph }: CompileResponse) {
   const containers = new Set(
     diagram.shapes.map(({ id }) => id.slice(0, id.lastIndexOf('.'))),
   );
-  return diagram.shapes.flatMap(({ id, type, height }) => {
+  return diagram.shapes.flatMap(({ id, type, height, pos }) => {
     if (!/^[a-z][\w-]*(\.[a-z][\w-]*)*$/i.test(id)) return [];
     if (type !== 'rectangle' && type !== 'cylinder') return [];
     const name = id.slice(id.lastIndexOf('.') + 1);
-    const matches = graph.objects.filter((object) => object?.id === name);
+    const byName = graph.objects.filter((object) => object?.id === name);
+    // D2 graph objects expose local IDs. Match their compiled position when
+    // multiple containers have children with the same name.
+    const matches =
+      byName.length > 1
+        ? byName.filter(
+            (object) =>
+              object?.box?.TopLeft?.x === pos.x &&
+              object.box.TopLeft.y === pos.y,
+          )
+        : byName;
     if (matches.length !== 1) return [];
     const attributes = matches[0]?.attributes;
     if (!attributes || attributes.language) return [];
