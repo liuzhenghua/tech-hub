@@ -77,6 +77,7 @@ function fixture(t: { after(fn: () => void): void }) {
     folders: undefined as FolderAliases | undefined,
     config: { docsDir: 'docs', repo: 'repo' },
     entries: [entry],
+    lastReadAt: (_path: string) => 0,
     preview: (_path: string) => ({
       title: '缓存主文档',
       text: '缓存摘要',
@@ -219,6 +220,37 @@ test('title matches for Git precede newer body and path matches in the catalog',
     body.path,
     path.path,
   ]);
+
+  // Reading a child promotes its parent, and newer changes can overtake it.
+  const readingTimes: Record<string, number> = {
+    [child.path]: 5,
+    [body.path]: 6,
+    [main.path]: 7,
+  };
+  session.lastReadAt = (path: string) => readingTimes[path] ?? 0;
+  catalog.render();
+  assert.deepEqual(resultPaths(), [
+    main.path,
+    parent.path,
+    body.path,
+    path.path,
+  ]);
+  elements.search.value = '';
+  elements.search.dispatchEvent(new Event('input'));
+  assert.deepEqual(resultPaths(), [
+    main.path,
+    body.path,
+    parent.path,
+    path.path,
+  ]);
+  path.modifiedAt = 8;
+  catalog.render();
+  assert.deepEqual(resultPaths(), [
+    path.path,
+    main.path,
+    body.path,
+    parent.path,
+  ]);
 });
 
 test('folder aliases label categories, mobile selection and cards without changing paths or child counts', (t) => {
@@ -317,7 +349,7 @@ test('mobile count tracks matching main documents while category options retain 
   assert.equal(elements.categoryName.textContent, '全部文档');
   assert.equal(elements.categoryCount.textContent, '3');
   assert.equal(elements.files.children.length, 3);
-  assert.equal(elements.order.textContent, '按修改时间排序');
+  assert.equal(elements.order.textContent, '最近阅读与更新');
 });
 
 test('only matching children are linked under the parent with its own date', (t) => {

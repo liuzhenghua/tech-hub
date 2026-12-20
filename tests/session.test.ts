@@ -298,3 +298,42 @@ test('concurrent indexing and reading share a document request without retaining
   assert.equal(await session.read('docs/b.md'), 'retry');
   session.dispose();
 });
+
+test('reading times follow the session and are restored only with remembered access', async (t) => {
+  const store = storage();
+  const a = { path: 'docs/a.md', sha: 'one' };
+  const b = { path: 'docs/b.md', sha: 'two' };
+  let entries = [a, b];
+  const create = () =>
+    new DocumentSession(
+      config,
+      store,
+      () => source(entries),
+      async () => 'token',
+    );
+  const session = create();
+  await session.unlock('secret', true);
+  await session.buildIndex();
+  assert.equal(session.lastReadAt(a.path), 0);
+  t.mock.method(Date, 'now', () => 100);
+  session.recordReading(a.path);
+  session.recordReading('docs/missing.md');
+  assert.equal(session.lastReadAt(a.path), 100);
+  assert.equal(session.lastReadAt('docs/missing.md'), 0);
+  session.dispose();
+  const restored = create();
+  assert.equal(restored.restore(), 'secret');
+  assert.equal(restored.lastReadAt(a.path), 100);
+  entries = [{ ...a, sha: 'updated' }, b];
+  await restored.unlock('secret', true);
+  assert.equal(restored.lastReadAt(a.path), 100);
+  restored.recordReading(b.path);
+  entries = [a];
+  await restored.unlock('secret', false);
+  assert.equal(restored.lastReadAt(b.path), 0);
+  assert.equal(restored.lastReadAt(a.path), 100);
+  assert.equal(store.getItem(DOCUMENT_CACHE_KEY), null);
+  assert.equal(create().restore(), null);
+  restored.lock();
+  assert.equal(restored.lastReadAt(a.path), 0);
+});

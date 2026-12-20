@@ -127,6 +127,7 @@ export function createReader(
       assignHeadingIds();
       unmountOutline = mountReaderOutline(elements.outline, elements.body);
       session.record(path, markdown, extractPreview(markdown));
+      session.recordReading(path);
       await renderDiagrams(elements.body, status, () => id === generation);
       await imageLoading;
       if (id !== generation) return;

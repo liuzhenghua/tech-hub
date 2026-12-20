@@ -26,6 +26,7 @@ export class DocumentSession {
   readonly previews = new Map<string, Preview>();
   private generation = 0;
   private remember = false;
+  private readTimes = new Map<string, number>();
   private reads = new Map<string, Promise<string>>();
   private indexTask: { generation: number; promise: Promise<string[]> } | null =
     null;
@@ -51,6 +52,11 @@ export class DocumentSession {
     this.remember = true;
     this.entries = this.cache?.data.entries || [];
     this.folders = this.cache?.data.folders;
+    for (const { path } of this.entries) {
+      const time = this.cache?.data.readTimes?.[path];
+      if (typeof time === 'number' && Number.isFinite(time) && time > 0)
+        this.readTimes.set(path, time);
+    }
     for (const [path, preview] of Object.entries(
       this.cache?.data.previews || {},
     ))
@@ -78,8 +84,13 @@ export class DocumentSession {
       const shas = new Map(entries.map((entry) => [entry.path, entry.sha]));
       for (const [path, preview] of this.previews)
         if (shas.get(path) !== preview.sha) this.previews.delete(path);
-      if (remember) this.cache?.index(entries, this.folders);
-      else this.cache?.clear();
+      for (const path of this.readTimes.keys())
+        if (!shas.has(path)) this.readTimes.delete(path);
+      if (remember) {
+        if (this.cache)
+          this.cache.data.readTimes = Object.fromEntries(this.readTimes);
+        this.cache?.index(entries, this.folders);
+      } else this.cache?.clear();
       try {
         if (remember) this.storage?.setItem(PASSPHRASE_KEY, secret);
         else this.storage?.removeItem(PASSPHRASE_KEY);
@@ -114,6 +125,17 @@ export class DocumentSession {
     if (this.remember) {
       this.cache?.putPreview(path, sha, preview);
       this.cache?.put(path, sha, markdown, preview.title || path);
+    }
+  }
+  lastReadAt(path: string) {
+    return this.readTimes.get(path) ?? 0;
+  }
+  recordReading(path: string) {
+    if (!this.entries.some((entry) => entry.path === path)) return;
+    this.readTimes.set(path, Date.now());
+    if (this.remember && this.cache) {
+      this.cache.data.readTimes = Object.fromEntries(this.readTimes);
+      this.cache.save();
     }
   }
   buildIndex(): Promise<string[]> {
@@ -165,6 +187,7 @@ export class DocumentSession {
     this.entries = [];
     this.folders = undefined;
     this.previews.clear();
+    this.readTimes.clear();
     this.remember = false;
     this.cache?.reset();
   }

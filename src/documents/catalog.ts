@@ -131,6 +131,14 @@ export function createCatalog(
     if (!disposed) renderResults(mainDocuments());
   }
 
+  function activityTime(group: DocumentGroup) {
+    return Math.max(
+      Number.isFinite(group.entry.modifiedAt) ? group.entry.modifiedAt! : 0,
+      session.lastReadAt(group.entry.path),
+      ...group.children.map((child) => session.lastReadAt(child.path)),
+    );
+  }
+
   function matchingCards(groups: DocumentGroup[], query: string) {
     const preview = (path: string) => session.preview(path);
     const items = groups.flatMap((group) => {
@@ -155,6 +163,7 @@ export function createCatalog(
     return items.sort(
       (a, b) =>
         Number(b.titleMatch) - Number(a.titleMatch) ||
+        activityTime(b.group) - activityTime(a.group) ||
         compareModificationTimes(a.group.entry, b.group.entry),
     );
   }
@@ -196,7 +205,7 @@ export function createCatalog(
       );
     const query = elements.search.value.trim().toLowerCase();
     const items = matchingCards(groups, query);
-    elements.order.textContent = query ? '标题匹配优先' : '按修改时间排序';
+    elements.order.textContent = query ? '标题匹配优先' : '最近阅读与更新';
     renderSummary(groups, items.length, query);
     for (const { group, visibleChildren } of items)
       elements.files.append(

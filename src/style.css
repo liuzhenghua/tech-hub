@@ -123,8 +123,8 @@ main {
   padding-inline: var(--gutter);
 }
 #library {
-  --library-sidebar-width: 210px;
-  --library-column-gap: 22px;
+  --library-sidebar-width: clamp(200px, 18vw, 240px);
+  --library-column-gap: 16px;
   padding-bottom: 32px;
 }
 footer {

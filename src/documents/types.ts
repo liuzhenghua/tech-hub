@@ -32,6 +32,7 @@ export interface CacheData {
   documents: Record<string, CachedDocument>;
   previews: Record<string, Preview>;
   folders?: FolderAliases;
+  readTimes?: Record<string, number>;
   updatedAt: number;
 }
 export interface RepositoryImage {

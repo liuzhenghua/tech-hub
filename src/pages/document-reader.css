@@ -247,6 +247,11 @@
 }
 
 @media screen and (min-width: 1000px) {
+  #main-content:has(
+    #workspace:not([hidden]) > #doc-detail:not([hidden]) details#outline[open]
+  ) {
+    max-width: calc(1320px + 2 * var(--gutter));
+  }
   #doc-detail:has(details#outline:not([hidden])) {
     max-width: none;
   }
@@ -257,7 +262,7 @@
   }
   details#outline {
     top: calc(var(--site-header-height) + 12px);
-    width: var(--library-sidebar-width);
+    width: clamp(240px, 22vw, 290px);
     background: var(--surface);
     border-radius: var(--radius);
     border: 1px solid var(--line);
