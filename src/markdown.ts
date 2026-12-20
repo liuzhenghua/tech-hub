@@ -5,6 +5,7 @@ import { enhanceMarkdownBlocks } from './components/markdown-blocks';
 import './components/markdown-blocks.css';
 import { enhanceDiagrams } from './diagrams';
 import { configureMermaid, flowchartSource } from './mermaid';
+import { alignFlowchartBranches } from './mermaid-routes';
 import { renderD2 } from './d2';
 export function markdownFragment(markdown: string) {
   const fragment = DOMPurify.sanitize(
@@ -80,5 +81,6 @@ async function renderMermaid(root: HTMLElement, isCurrent: () => boolean) {
     }
     if (!isCurrent()) return;
     await mermaid.run({ nodes });
+    if (isCurrent()) nodes.forEach(alignFlowchartBranches);
   }
 }
