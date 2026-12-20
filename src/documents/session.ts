@@ -9,9 +9,11 @@ import { DocumentCache } from './cache';
 import { documentGroups } from './groups';
 import { buildDocumentIndex } from './indexer';
 import { extractPreview } from './preview';
+import { loadFolderAliases } from './folders';
 import type {
   BrowserStorage,
   DocumentEntry,
+  FolderAliases,
   Preview,
   DocumentSource,
   RepositoryConfig,
@@ -19,6 +21,7 @@ import type {
 export { PASSPHRASE_KEY } from './storage';
 export class DocumentSession {
   entries: DocumentEntry[] = [];
+  folders?: FolderAliases;
   source: DocumentSource | null = null;
   readonly previews = new Map<string, Preview>();
   private generation = 0;
@@ -47,6 +50,7 @@ export class DocumentSession {
     if (!secret) return null;
     this.remember = true;
     this.entries = this.cache?.data.entries || [];
+    this.folders = this.cache?.data.folders;
     for (const [path, preview] of Object.entries(
       this.cache?.data.previews || {},
     ))
@@ -68,11 +72,13 @@ export class DocumentSession {
       this.source = candidate;
       this.reads.clear();
       this.entries = entries;
+      if (this.folders?.sha !== candidate.foldersFile?.sha)
+        this.folders = undefined;
       this.remember = remember;
       const shas = new Map(entries.map((entry) => [entry.path, entry.sha]));
       for (const [path, preview] of this.previews)
         if (shas.get(path) !== preview.sha) this.previews.delete(path);
-      if (remember) this.cache?.index(entries);
+      if (remember) this.cache?.index(entries, this.folders);
       else this.cache?.clear();
       try {
         if (remember) this.storage?.setItem(PASSPHRASE_KEY, secret);
@@ -115,23 +121,25 @@ export class DocumentSession {
       return this.indexTask.promise;
     const generation = this.generation;
     const source = this.source;
+    const active = () =>
+      generation === this.generation && source === this.source;
     const index = buildDocumentIndex(
       this.entries,
       (path) => this.preview(path),
       (path) => this.read(path),
       (path, markdown) => this.record(path, markdown, extractPreview(markdown)),
-      () => generation === this.generation && source === this.source,
+      active,
     );
-    const times = source?.modificationTimes?.(this.entries).then(() => {
-      if (
-        generation === this.generation &&
-        source === this.source &&
-        this.remember
-      )
-        this.cache?.index(this.entries);
-    });
-    const promise = Promise.all([index, times])
-      .then(([missing]) => missing)
+    const times = source?.modificationTimes?.(this.entries);
+    const folders = loadFolderAliases(source, this.folders);
+    const promise = Promise.all([index, times, folders])
+      .then(([missing, , aliases]) => {
+        if (active() && source) {
+          this.folders = aliases;
+          if (this.remember) this.cache?.index(this.entries, aliases);
+        }
+        return missing;
+      })
       .finally(() => {
         if (this.indexTask?.promise === promise) this.indexTask = null;
       });
@@ -155,6 +163,7 @@ export class DocumentSession {
     this.reads.clear();
     this.indexTask = null;
     this.entries = [];
+    this.folders = undefined;
     this.previews.clear();
     this.remember = false;
     this.cache?.reset();

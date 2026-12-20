@@ -2,10 +2,12 @@ import type {
   BrowserStorage,
   CacheData,
   DocumentEntry,
+  FolderAliases,
   Preview,
 } from './types';
 import { isDocumentPath } from '../document-paths';
 import { DOCUMENT_CACHE_KEY } from './storage';
+import { parseFolderAliases } from './folders';
 export class DocumentCache {
   data: CacheData;
   constructor(
@@ -31,6 +33,10 @@ export class DocumentCache {
         typeof saved.documents === 'object'
       ) {
         this.data = saved;
+        this.data.folders = parseFolderAliases(
+          saved.folders?.sha,
+          saved.folders?.names,
+        );
         this.data.previews ||= {};
         for (const [path, preview] of Object.entries(this.data.previews))
           if (typeof preview.standalone !== 'boolean')
@@ -53,8 +59,9 @@ export class DocumentCache {
       /* Browsing still works if storage is full. */
     }
   }
-  index(entries: DocumentEntry[]) {
+  index(entries: DocumentEntry[], folders?: FolderAliases) {
     this.data.entries = entries;
+    this.data.folders = folders;
     this.data.updatedAt = Date.now();
     const shas = new Map(entries.map((x) => [x.path, x.sha]));
     for (const [path, item] of Object.entries(this.data.documents))

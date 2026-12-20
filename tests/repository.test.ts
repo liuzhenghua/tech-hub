@@ -1,8 +1,97 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Repository } from '../src/documents/repository';
+import {
+  documentFolders,
+  loadFolderAliases,
+  parseFolderAliases,
+} from '../src/documents/folders';
 
 const config = { owner: 'owner', repo: 'private-tech' };
+
+test('the optional alias file is read only at the configured root and never listed as a document', async (t) => {
+  const ref = 'c'.repeat(40);
+  const calls: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    calls.push(String(url));
+    if (String(url).includes('commits?per_page=1'))
+      return Response.json([{ sha: ref }]);
+    if (String(url).includes('git/trees/'))
+      return Response.json({
+        tree: [
+          'folders.json',
+          'knowledge/docs/folders.json',
+          'knowledge/docs/mac/guide.md',
+        ].map((path) => ({ path, type: 'blob', sha: 'v1' })),
+      });
+    return Response.json({ mac: '桌面应用' });
+  });
+  for (const docsDir of ['', 'knowledge/docs', 'other']) {
+    const repo = new Repository({ ...config, docsDir }, 'test');
+    const entries = await repo.list();
+    assert.deepEqual(
+      entries.map((entry) => entry.path),
+      docsDir === 'other' ? [] : ['knowledge/docs/mac/guide.md'],
+    );
+    const before = calls.length;
+    const folders = await loadFolderAliases(repo);
+    if (docsDir === 'other') {
+      assert.equal(calls.length, before);
+      assert.equal(folders, undefined);
+      continue;
+    }
+    const file = docsDir ? docsDir + '/folders.json' : 'folders.json';
+    assert.ok(calls.at(-1)?.endsWith('/contents/' + file + '?ref=' + ref));
+    assert.deepEqual(folders, { sha: 'v1', names: { mac: '桌面应用' } });
+    assert.equal(await loadFolderAliases(repo, folders), folders);
+    assert.equal(calls.length, before + 1);
+  }
+});
+
+test('aliases use exact relative directory paths with a per-level fallback', () => {
+  const folders = parseFolderAliases('version', {
+    mac: ' 桌面应用 ',
+    'mac/setup': '安装',
+    'dev/setup': '开发环境',
+    '/bad': 'X',
+    'bad/': 'Y',
+    'a/../b': 'Z',
+    missing: ' ',
+    nonString: 123,
+  });
+  assert.deepEqual(folders?.names, {
+    mac: '桌面应用',
+    'mac/setup': '安装',
+    'dev/setup': '开发环境',
+  });
+  assert.deepEqual(
+    documentFolders('knowledge/docs/mac/setup/a.md', 'knowledge/docs', folders),
+    ['桌面应用', '安装'],
+  );
+  assert.deepEqual(documentFolders('dev/setup/a.md', '', folders), [
+    'dev',
+    '开发环境',
+  ]);
+  assert.deepEqual(documentFolders('docs/toString/a.md', 'docs', folders), [
+    'toString',
+  ]);
+  assert.deepEqual(documentFolders('docs/a.md', 'docs', folders), []);
+  assert.equal(parseFolderAliases('version', ['bad']), undefined);
+});
+
+test('bad or unreadable alias files fall back to raw folders without blocking reading', async (t) => {
+  const repo = new Repository(config, 'test');
+  repo.foldersFile = { path: 'docs/folders.json', sha: 'new' };
+  const old = { sha: 'old', names: { mac: '桌面应用' } };
+  t.mock.method(globalThis, 'fetch', async () => new Response('{invalid'));
+  assert.equal(await loadFolderAliases(repo, old), undefined);
+  t.mock.method(
+    globalThis,
+    'fetch',
+    async () => new Response('', { status: 404 }),
+  );
+  assert.equal(await loadFolderAliases(repo, old), undefined);
+});
 
 test('large private images retain every binary byte using authenticated raw requests', async (t) => {
   const bytes = new Uint8Array(2_400_000);

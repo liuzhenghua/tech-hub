@@ -7,6 +7,7 @@ export class Repository {
   private controller: AbortController;
   private images = new ImageCache();
   ref = '';
+  foldersFile?: DocumentEntry;
   private previous: readonly DocumentEntry[] = [];
   constructor(
     public config: RepositoryConfig,
@@ -74,10 +75,15 @@ export class Repository {
     };
     if (tree.truncated)
       throw Error('仓库目录过大，GitHub 返回了不完整的目录。');
+    const directory = this.config.docsDir ?? 'docs';
+    const foldersPath = directory
+      ? `${directory}/folders.json`
+      : 'folders.json';
+    this.foldersFile = tree.tree.find(
+      (entry) => entry.type === 'blob' && entry.path === foldersPath,
+    );
     const entries = tree.tree.filter(
-      (x) =>
-        x.type === 'blob' &&
-        isDocumentPath(x.path, this.config.docsDir ?? 'docs'),
+      (x) => x.type === 'blob' && isDocumentPath(x.path, directory),
     );
     const previous = new Map(cached.map((entry) => [entry.path, entry]));
     for (const entry of entries) {

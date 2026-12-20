@@ -270,8 +270,8 @@
 
 @media (width < 1000px) {
   .library-layout {
-    column-gap: 16px;
-    grid-template-columns: 180px minmax(0, 1fr) auto auto;
+    --library-column-gap: 16px;
+    --library-sidebar-width: 200px;
   }
   .document-card {
     padding-inline: 16px;

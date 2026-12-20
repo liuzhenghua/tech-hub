@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createCatalog, type CatalogElements } from '../src/documents/catalog';
 import type { DocumentGroup } from '../src/documents/groups';
 import type { DocumentSession } from '../src/documents/session';
+import type { FolderAliases } from '../src/documents/types';
 
 // Minimal DOM surface for catalog interaction and asynchronous refresh regressions.
 class Element extends EventTarget {
@@ -73,6 +74,7 @@ function fixture(t: { after(fn: () => void): void }) {
   let resolve: ((failures: string[]) => void) | undefined;
   const session = {
     source: null as object | null,
+    folders: undefined as FolderAliases | undefined,
     config: { docsDir: 'docs', repo: 'repo' },
     entries: [entry],
     preview: (_path: string) => ({
@@ -217,6 +219,51 @@ test('title matches for Git precede newer body and path matches in the catalog',
     body.path,
     path.path,
   ]);
+});
+
+test('folder aliases label categories, mobile selection and cards without changing paths or child counts', (t) => {
+  const { catalog, elements, session } = fixture(t);
+  const main = { path: 'docs/operations/observability/main.md', sha: 'one' };
+  const child = { path: 'docs/operations/observability/part.md', sha: 'two' };
+  const other = { path: 'docs/other/main.md', sha: 'three' };
+  session.groups = () => [
+    { entry: main, children: [child] },
+    { entry: other, children: [] },
+  ];
+  session.folders = {
+    sha: 'version',
+    names: {
+      operations: '工程与运维',
+      'operations/observability': '可观测性',
+      other: '工程与运维',
+    },
+  };
+  catalog.reset();
+  const option = elements.categories.children[1];
+  assert.equal(option.value, 'docs/operations');
+  assert.match(option.textContent, /工程与运维/);
+  option.onclick!();
+  assert.equal(elements.categoryName.textContent, '工程与运维');
+  assert.equal(elements.categoryCount.textContent, '1');
+  const card = elements.files.children[0];
+  assert.equal(card.dataset.path, main.path);
+  assert.match(card.textContent, /工程与运维.*可观测性/);
+  for (const query of [
+    '可观测性',
+    '工程与运维',
+    'observability',
+    'operations',
+  ]) {
+    elements.search.value = query;
+    elements.search.dispatchEvent(new Event('input'));
+    assert.equal(elements.files.children[0].dataset.path, main.path);
+    if (query === '可观测性')
+      assert.doesNotMatch(elements.files.textContent, /命中/);
+  }
+  session.folders = undefined;
+  catalog.render();
+  assert.equal(elements.categoryName.textContent, 'operations');
+  assert.match(elements.files.textContent, /observability/);
 });
 
 test('mobile count tracks matching main documents while category options retain their totals', (t) => {

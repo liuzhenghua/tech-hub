@@ -4,6 +4,7 @@ import type { DocumentSession } from './session';
 import type { DocumentGroup } from './groups';
 import { matchingGroupDocuments } from './groups';
 import { categoryOf } from './preview';
+import { documentFolders, folderLabel } from './folders';
 import { documentLoading } from '../components/document-loading';
 import { compareModificationTimes } from './modification-times';
 
@@ -28,11 +29,14 @@ export function createCatalog(
     indexing = false;
   let failures: string[] = [];
   const events = new AbortController();
-  const directory = session.config.docsDir || '';
+  const directory = session.config.docsDir ?? 'docs';
   function categoryLabel(value: string) {
     if (!value) return '全部文档';
     if (value === '@root') return '根目录';
-    return value.slice(directory ? directory.length + 1 : 0);
+    return folderLabel(
+      value.slice(directory ? directory.length + 1 : 0),
+      session.folders,
+    );
   }
 
   function renderCategories(groups: DocumentGroup[]) {
@@ -135,7 +139,13 @@ export function createCatalog(
       if (!query)
         return [{ group, visibleChildren: group.children, titleMatch: false }];
       const matches = matchingGroupDocuments(group, preview, query);
-      if (!matches.length) return [];
+      if (
+        !matches.length &&
+        !documentFolders(path, directory, session.folders).some((name) =>
+          name.toLowerCase().includes(query),
+        )
+      )
+        return [];
       const titleMatch = matches.some((entry) =>
         preview(entry.path)?.title?.toLowerCase().includes(query),
       );

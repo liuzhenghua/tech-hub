@@ -127,6 +127,72 @@ test('remembered session restores summaries offline and invalidates changed SHA'
   assert.equal(restored.entries.length, 0);
   assert.equal(restored.cache?.get('docs/a.md'), undefined);
 });
+test('remembered folder names restore offline and update independently from Markdown', async () => {
+  const store = storage();
+  const file = { path: 'docs/folders.json', sha: 'v1' };
+  let reads = 0;
+  function session(foldersFile?: DocumentEntry) {
+    const repo = Object.assign(source([]), { foldersFile });
+    repo.file = (async () => {
+      reads++;
+      return JSON.stringify({
+        macos: file.sha === 'v1' ? '桌面应用' : '桌面工具',
+      });
+    }) as DocumentSource['file'];
+    return new DocumentSession(
+      config,
+      store,
+      () => repo,
+      async () => 'token',
+    );
+  }
+  const first = session(file);
+  await first.unlock('secret', true);
+  await first.buildIndex();
+  first.dispose();
+  const restored = session(file);
+  restored.restore();
+  assert.equal(restored.folders?.names.macos, '桌面应用');
+  await restored.unlock('secret', true);
+  await restored.buildIndex();
+  assert.equal(reads, 1);
+  file.sha = 'v2';
+  const changed = session(file);
+  changed.restore();
+  await changed.unlock('secret', true);
+  await changed.buildIndex();
+  assert.equal(changed.folders?.names.macos, '桌面工具');
+  assert.equal(reads, 2);
+  const removed = session();
+  removed.restore();
+  await removed.unlock('secret', true);
+  await removed.buildIndex();
+  assert.equal(removed.folders, undefined);
+  assert.equal(removed.cache?.data.folders, undefined);
+});
+
+test('locking during a folder request discards late aliases and leaves no cache', async () => {
+  const store = storage();
+  const repo = Object.assign(source([]), {
+    foldersFile: { path: 'docs/folders.json', sha: 'v1' },
+  });
+  const pending = Promise.withResolvers<string>();
+  repo.file = (() => pending.promise) as DocumentSource['file'];
+  const session = new DocumentSession(
+    config,
+    store,
+    () => repo,
+    async () => 'token',
+  );
+  await session.unlock('secret', true);
+  const indexing = session.buildIndex();
+  session.lock();
+  pending.resolve('{"macos":"桌面应用"}');
+  await indexing.catch((error) => assert.equal(error.name, 'AbortError'));
+  assert.equal(session.folders, undefined);
+  assert.equal(store.getItem(DOCUMENT_CACHE_KEY), null);
+});
+
 test('locking during index request prevents late unlock and closes candidate', async () => {
   let resolve!: (value: DocumentEntry[]) => void;
   const candidate = source([]);

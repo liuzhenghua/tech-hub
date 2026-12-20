@@ -1,5 +1,6 @@
 import { catalogIcon } from '../components/catalog-icon';
 import { documentHash } from '../routes';
+import { documentFolders } from './folders';
 import type { DocumentSession } from './session';
 import type { DocumentEntry } from './types';
 
@@ -20,18 +21,16 @@ function modificationDate(timestamp: number) {
   return time;
 }
 
-function locationLabel(path: string, directory: string) {
-  const parts = path.slice(directory ? directory.length + 1 : 0).split('/');
-  parts.pop();
+function locationLabel(path: string, [first, ...rest]: string[]) {
   const location = document.createElement('div');
   location.className = 'document-folder';
   location.title = path;
   const category = document.createElement('span');
-  category.textContent = parts.shift() || '根目录';
+  category.textContent = first || '根目录';
   location.append(catalogIcon('folder'), category);
-  if (parts.length) {
+  if (rest.length) {
     const subfolder = document.createElement('span');
-    subfolder.textContent = '/ ' + parts.join(' / ');
+    subfolder.textContent = '/ ' + rest.join(' / ');
     location.append(subfolder);
   }
   return location;
@@ -100,12 +99,16 @@ export function documentCard(
   const card = document.createElement('div');
   card.className = 'document-card';
   card.dataset.path = path;
-  const parts = path.split('/');
-  const name = parts.pop()!.replace(/\.md$/i, '');
+  const folders = documentFolders(
+    path,
+    session.config.docsDir ?? 'docs',
+    session.folders,
+  );
+  const name = path.split('/').pop()!.replace(/\.md$/i, '');
   const title =
     preview?.title ||
     (name.toLowerCase() === 'readme'
-      ? (parts.at(-1) || session.config.repo) + ' · 概览'
+      ? (folders.at(-1) || session.config.repo) + ' · 概览'
       : name);
   const heading = document.createElement('h3');
   heading.append(documentLink(path, title, open));
@@ -113,7 +116,7 @@ export function documentCard(
   excerpt.className = 'document-excerpt';
   excerpt.textContent = preview?.text || '打开查看完整文档';
   card.append(
-    locationLabel(path, session.config.docsDir || ''),
+    locationLabel(path, folders),
     catalogIcon('arrow'),
     heading,
     excerpt,

@@ -22,11 +22,16 @@ export interface CachedDocument {
   markdown: string;
   title: string;
 }
+export interface FolderAliases {
+  sha: string;
+  names: Readonly<Record<string, string>>;
+}
 export interface CacheData {
   scope: string;
   entries: DocumentEntry[];
   documents: Record<string, CachedDocument>;
   previews: Record<string, Preview>;
+  folders?: FolderAliases;
   updatedAt: number;
 }
 export interface RepositoryImage {
@@ -35,6 +40,7 @@ export interface RepositoryImage {
   content: string;
 }
 export interface DocumentSource {
+  readonly foldersFile?: DocumentEntry;
   list(cached?: readonly DocumentEntry[]): Promise<DocumentEntry[]>;
   file(path: string): Promise<string>;
   file(path: string, raw: true): Promise<string>;
