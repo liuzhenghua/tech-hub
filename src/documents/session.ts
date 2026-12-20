@@ -2,8 +2,9 @@ import { Repository } from './repository';
 import {
   PASSPHRASE_KEY,
   rememberedRepositoryPassphrase,
-  unlockTokenBox,
-} from './token';
+  clearStoredAccess,
+} from './storage';
+import { unlockTokenBox } from './token';
 import { DocumentCache } from './cache';
 import { documentGroups } from './groups';
 import { buildDocumentIndex } from './indexer';
@@ -15,7 +16,7 @@ import type {
   DocumentSource,
   RepositoryConfig,
 } from './types';
-export { PASSPHRASE_KEY } from './token';
+export { PASSPHRASE_KEY } from './storage';
 export class DocumentSession {
   entries: DocumentEntry[] = [];
   source: DocumentSource | null = null;
@@ -147,18 +148,20 @@ export class DocumentSession {
         group.children.some((child) => child.path === path),
     );
   }
-  lock() {
+  reset() {
     this.generation++;
     this.source?.close();
     this.source = null;
     this.reads.clear();
+    this.indexTask = null;
     this.entries = [];
     this.previews.clear();
     this.remember = false;
-    this.cache?.clear();
-    try {
-      this.storage?.removeItem(PASSPHRASE_KEY);
-    } catch {}
+    this.cache?.reset();
+  }
+  lock() {
+    this.reset();
+    return clearStoredAccess(this.storage);
   }
   get remembersPassphrase() {
     return this.remember;
@@ -167,9 +170,6 @@ export class DocumentSession {
     this.generation++;
   }
   dispose() {
-    this.generation++;
-    this.source?.close();
-    this.source = null;
-    this.reads.clear();
+    this.reset();
   }
 }

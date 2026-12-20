@@ -1,8 +1,9 @@
 import { config } from '../../config';
 import {
   rememberedRepositoryPassphrase,
-  unlockTokenBox,
-} from '../../documents/token';
+  watchStoredAccess,
+} from '../../documents/storage';
+import { unlockTokenBox } from '../../documents/token';
 import type { ClipboardState } from './model';
 import type { openClipboardStorage } from './storage';
 import {
@@ -40,7 +41,8 @@ export function mountClipboardSync(
     '#clipboard-sync-close',
   )!;
   const events = new AbortController();
-  let operation: AbortController | undefined;
+  let operation:
+    { controller: AbortController; remembered: boolean } | undefined;
   dialog.querySelector('#clipboard-sync-target')!.textContent =
     `${config.owner}/${config.repo} · tool_data/clipboard/`;
 
@@ -146,10 +148,10 @@ export function mountClipboardSync(
     passphrase.focus();
   }
 
-  async function start(secret: string) {
+  async function start(secret: string, remembered: boolean) {
     if (operation) return;
-    operation = new AbortController();
-    const { signal } = operation;
+    operation = { controller: new AbortController(), remembered };
+    const { signal } = operation.controller;
     open.setAttribute('aria-disabled', 'true');
     syncLabel.textContent = '正在同步…';
     form.hidden = true;
@@ -165,7 +167,7 @@ export function mountClipboardSync(
           return null;
         },
       );
-      if (token) await synchronize(token, signal);
+      if (token && !signal.aborted) await synchronize(token, signal);
     } catch (error) {
       if (!signal.aborted)
         message(
@@ -188,7 +190,7 @@ export function mountClipboardSync(
         return;
       }
       const secret = rememberedRepositoryPassphrase();
-      if (secret) void start(secret);
+      if (secret) void start(secret, true);
       else promptForPassphrase();
     },
     { signal: events.signal },
@@ -198,10 +200,13 @@ export function mountClipboardSync(
     passphrase.value = '';
     dialog.close();
     if (!operation) return;
-    operation.abort();
+    operation.controller.abort();
     message('同步已取消。');
   }
 
+  watchStoredAccess(() => {
+    if (operation?.remembered && !rememberedRepositoryPassphrase()) cancel();
+  }, events.signal);
   close.addEventListener('click', cancel, { signal: events.signal });
   dialog.addEventListener('cancel', cancel, { signal: events.signal });
   form.addEventListener(
@@ -210,12 +215,12 @@ export function mountClipboardSync(
       event.preventDefault();
       const secret = passphrase.value;
       passphrase.value = '';
-      if (secret) void start(secret);
+      if (secret) void start(secret, false);
     },
     { signal: events.signal },
   );
   return () => {
-    operation?.abort();
+    operation?.controller.abort();
     passphrase.value = '';
     dialog.close();
     events.abort();

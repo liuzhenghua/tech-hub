@@ -139,6 +139,33 @@ footer {
   letter-spacing: 1px;
 }
 
+#main-content > footer {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding-block: 10px;
+}
+#footer-brand {
+  overflow-wrap: anywhere;
+}
+.github-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  min-height: 36px;
+  font-size: 13px;
+  letter-spacing: normal;
+}
+.github-link:hover {
+  color: var(--accent);
+}
+@media (max-width: 480px) {
+  .footer-tagline {
+    display: none;
+  }
+}
+
 .document-loading {
   grid-column: 1 / -1;
   width: 100%;

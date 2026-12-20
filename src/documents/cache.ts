@@ -5,7 +5,7 @@ import type {
   Preview,
 } from './types';
 import { isDocumentPath } from '../document-paths';
-const KEY = 'tech-hub:documents:v1';
+import { DOCUMENT_CACHE_KEY } from './storage';
 export class DocumentCache {
   data: CacheData;
   constructor(
@@ -22,7 +22,7 @@ export class DocumentCache {
     };
     try {
       const saved = JSON.parse(
-        storage.getItem(KEY) || 'null',
+        storage.getItem(DOCUMENT_CACHE_KEY) || 'null',
       ) as CacheData | null;
       if (
         saved?.scope === scope &&
@@ -48,7 +48,7 @@ export class DocumentCache {
   }
   save() {
     try {
-      this.storage.setItem(KEY, JSON.stringify(this.data));
+      this.storage.setItem(DOCUMENT_CACHE_KEY, JSON.stringify(this.data));
     } catch {
       /* Browsing still works if storage is full. */
     }
@@ -81,7 +81,7 @@ export class DocumentCache {
     while (paths.length > 10) delete this.data.documents[paths.shift()!];
     this.save();
   }
-  clear() {
+  reset() {
     this.data = {
       scope: this.scope,
       entries: [],
@@ -89,8 +89,11 @@ export class DocumentCache {
       previews: {},
       updatedAt: 0,
     };
+  }
+  clear() {
+    this.reset();
     try {
-      this.storage.removeItem(KEY);
+      this.storage.removeItem(DOCUMENT_CACHE_KEY);
     } catch {
       /* Storage may be disabled. */
     }

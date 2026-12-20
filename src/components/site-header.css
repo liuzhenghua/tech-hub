@@ -1,11 +1,12 @@
 :root {
   --site-header-height: 56px;
+  scrollbar-gutter: stable;
 }
 #site-header {
   position: sticky;
   top: 0;
   z-index: 20;
-  justify-content: space-between;
+  gap: 12px;
   min-height: var(--site-header-height);
   padding-inline: max(var(--gutter), (100% - var(--page-width)) / 2);
   background: var(--surface);
@@ -42,9 +43,10 @@
   height: 22px;
 }
 #site-header nav {
-  display: flex;
-  align-items: center;
-  gap: 22px;
+  display: grid;
+  grid-template-columns: repeat(2, 5.6em);
+  margin-inline-start: auto;
+  gap: 6px;
   color: #46534f;
   font-size: 15px;
   font-weight: 500;
@@ -58,11 +60,10 @@
   min-height: 36px;
 }
 #site-header nav a:hover,
-#lock:hover {
+#lock:enabled:hover {
   color: var(--accent);
 }
-#site-header :is(#nav-tools, #nav-docs) {
-  padding-inline: 14px;
+#site-header nav a {
   border-radius: 10px;
 }
 #site-header a[aria-current] {
@@ -70,35 +71,35 @@
   background: var(--surface-soft);
   font-weight: 650;
 }
-.github-link::before {
-  content: '';
-  width: 1px;
-  height: 20px;
-  margin-right: 16px;
-  background: var(--line);
-}
-#site-header .github-link svg:first-child {
-  width: 20px;
-  height: 20px;
-}
-#site-header .github-link svg:last-child {
-  width: 14px;
-  height: 14px;
-  margin-left: -3px;
-}
 #lock {
-  padding: 4px 10px;
+  flex: 0 0 84px;
+  gap: 5px;
+  padding: 4px 9px;
   color: var(--muted);
   background: transparent;
   border-color: var(--line);
-  font-size: 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+#lock:disabled {
+  cursor: default;
+  opacity: 1;
+  border-color: transparent;
+}
+#lock:enabled .lock-latch {
+  display: none;
+}
+#site-header #lock svg {
+  width: 16px;
+  height: 16px;
 }
 @media (max-width: 640px) {
   :root {
     --site-header-height: 52px;
   }
   #site-header {
-    gap: 6px;
+    gap: 8px;
   }
   .brand {
     font-size: 18px;
@@ -114,6 +115,7 @@
     height: 20px;
   }
   #site-header nav {
+    grid-template-columns: repeat(2, 4em);
     gap: 4px;
     font-size: 14px;
   }
@@ -121,21 +123,24 @@
   #lock {
     min-height: 40px;
   }
-  #site-header :is(#nav-tools, #nav-docs) {
-    padding-inline: 10px;
-  }
-  #nav-tools svg,
-  #nav-docs svg,
-  .github-link::before,
-  .github-link span,
-  .github-link svg:last-child,
+  #site-header nav svg,
   #lock span {
     display: none;
   }
-  .github-link,
   #lock {
-    width: 36px;
+    flex-basis: 40px;
     padding: 0;
-    border: 0;
+  }
+  #site-header #lock svg {
+    width: 19px;
+    height: 19px;
+  }
+  #lock:enabled {
+    color: var(--accent);
+  }
+}
+@media (max-width: 360px) {
+  #site-header nav {
+    grid-template-columns: repeat(2, 3.5em);
   }
 }

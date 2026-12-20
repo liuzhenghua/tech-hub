@@ -18,10 +18,19 @@ export function mountSiteHeader(root: HTMLElement) {
   const toolsIcon = root.querySelector<SVGElement>('#title-tools-icon')!;
   const docsIcon = root.querySelector<SVGElement>('#title-docs-icon')!;
   const lockButton = root.querySelector<HTMLButtonElement>('#lock')!;
+  const lockLabel = lockButton.querySelector('span')!;
   const tools = root.querySelector<HTMLAnchorElement>('#nav-tools')!;
   const docs = root.querySelector<HTMLAnchorElement>('#nav-docs')!;
   return {
     lockButton,
+    setLockAvailable(available: boolean) {
+      lockButton.disabled = !available;
+      lockLabel.textContent = available ? '锁定' : '已锁定';
+      lockButton.title = available
+        ? '锁定并清除本机保存的口令和文档缓存'
+        : '已锁定';
+      lockButton.setAttribute('aria-label', lockButton.title);
+    },
     setPage(page: 'tools' | 'docs') {
       title.textContent = page === 'docs' ? '文档' : '常用工具';
       toolsIcon.toggleAttribute('hidden', page !== 'tools');
@@ -33,7 +42,6 @@ export function mountSiteHeader(root: HTMLElement) {
         if (active) link.setAttribute('aria-current', 'page');
         else link.removeAttribute('aria-current');
       }
-      lockButton.hidden = true;
     },
   };
 }

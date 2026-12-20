@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DocumentSession, PASSPHRASE_KEY } from '../src/documents/session';
+import {
+  clearStoredAccess,
+  DOCUMENT_CACHE_KEY,
+  rememberedRepositoryPassphrase,
+} from '../src/documents/storage';
 import type {
   BrowserStorage,
   DocumentSource,
@@ -40,6 +45,55 @@ function source(
     },
   };
 }
+test('locking directly from the tools catalog forgets sync access and documents only', () => {
+  const store = storage();
+  store.setItem(PASSPHRASE_KEY, 'remembered');
+  store.setItem(DOCUMENT_CACHE_KEY, 'cached');
+  store.setItem('tool-clipboard-content', 'local entries');
+  store.setItem('tool-draft', 'draft');
+  assert.equal(rememberedRepositoryPassphrase(store), 'remembered');
+  assert.equal(clearStoredAccess(store), true);
+  assert.equal(rememberedRepositoryPassphrase(store), null);
+  assert.equal(store.getItem(DOCUMENT_CACHE_KEY), null);
+  assert.equal(store.getItem('tool-clipboard-content'), 'local entries');
+  assert.equal(store.getItem('tool-draft'), 'draft');
+});
+
+test('a failed passphrase removal is reported and does not prevent cache cleanup', () => {
+  const store = storage();
+  store.setItem(DOCUMENT_CACHE_KEY, 'cached');
+  const remove = store.removeItem;
+  store.removeItem = (key) => {
+    if (key === PASSPHRASE_KEY) throw Error('blocked');
+    remove(key);
+  };
+  assert.equal(clearStoredAccess(store), false);
+  assert.equal(store.getItem(DOCUMENT_CACHE_KEY), null);
+});
+
+test('external locking resets the reader without erasing a newer login in another tab', async () => {
+  const store = storage();
+  const first = source([{ path: 'docs/a.md', sha: 'one' }]);
+  const session = new DocumentSession(
+    config,
+    store,
+    () => first,
+    async () => 'token',
+  );
+  await session.unlock('old', true);
+  session.record('docs/a.md', 'body', { text: 'summary' });
+  store.setItem(PASSPHRASE_KEY, 'new');
+  store.setItem(DOCUMENT_CACHE_KEY, 'new cache');
+  session.reset();
+  assert.equal(first.closed, true);
+  assert.equal(session.source, null);
+  assert.equal(session.remembersPassphrase, false);
+  assert.equal(session.preview('docs/a.md'), undefined);
+  assert.equal(session.cache?.get('docs/a.md'), undefined);
+  assert.equal(rememberedRepositoryPassphrase(store), 'new');
+  assert.equal(store.getItem(DOCUMENT_CACHE_KEY), 'new cache');
+});
+
 test('remembered session restores summaries offline and invalidates changed SHA', async () => {
   const store = storage();
   const first = source([{ path: 'docs/a.md', sha: 'one' }]);

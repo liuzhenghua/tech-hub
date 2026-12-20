@@ -15,13 +15,12 @@ import { mountViewSwitcher } from '../components/catalog-views';
 import './unlock.css';
 import './document-catalog.css';
 import './document-reader.css';
-import type { PageServices } from './types';
+import type { MountedPage, PageServices } from './types';
 
 export function mountPage(
   root: HTMLElement,
-  lockButton: HTMLButtonElement,
   services: PageServices,
-) {
+): MountedPage {
   root.innerHTML = template;
   function element<T extends HTMLElement>(id: string): T {
     const node = root.querySelector<T>(`#${id}`);
@@ -111,7 +110,7 @@ export function mountPage(
   function unlockedView() {
     element('workspace').hidden = false;
     form.hidden = true;
-    lockButton.hidden = false;
+    services.onAccessChange();
     catalog.reset();
   }
   function navigate() {
@@ -175,27 +174,21 @@ export function mountPage(
     },
     { signal: events.signal },
   );
-  lockButton.addEventListener(
-    'click',
-    () => {
-      unlocking++;
-      session.lock();
-      reader.clear();
-      setPageMetadata('文档', 'docs');
-      current = '';
-      search.clearHistory();
-      catalog.reset();
-      element('workspace').hidden = true;
-      form.hidden = false;
-      lockButton.hidden = true;
-      secret.value = '';
-      submit.disabled = false;
-      submit.textContent = '解锁文档';
-      form.removeAttribute('aria-busy');
-      status('已锁定，已清除保存的口令和文档缓存。');
-    },
-    { signal: events.signal },
-  );
+  function onLock() {
+    unlocking++;
+    reader.clear();
+    setPageMetadata('文档', 'docs');
+    current = '';
+    search.clearHistory();
+    catalog.reset();
+    element('workspace').hidden = true;
+    form.hidden = false;
+    secret.value = '';
+    submit.disabled = false;
+    submit.textContent = '解锁文档';
+    form.removeAttribute('aria-busy');
+    status('');
+  }
   element('back-to-docs').addEventListener('click', () => catalogView(), {
     signal: events.signal,
   });
@@ -224,5 +217,5 @@ export function mountPage(
     reader.dispose();
     session.cancelPending();
   }
-  return dispose;
+  return { dispose, onLock };
 }
