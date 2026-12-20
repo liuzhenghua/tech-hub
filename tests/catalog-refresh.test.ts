@@ -60,6 +60,9 @@ function fixture(t: { after(fn: () => void): void }) {
     categories: new Element('div'),
     categoryName: new Element('span'),
     categoryCount: new Element('span'),
+    focusCategory() {
+      this.categories.focus();
+    },
     order: new Element('span'),
     search: new Element('input'),
     files: new Element('div'),
@@ -256,8 +259,13 @@ test('mobile count tracks matching main documents while category options retain 
   assert.match(elements.files.textContent, /没有匹配/);
   assert.equal(elements.categoryCount.textContent, '匹配 0 篇');
   assert.deepEqual(optionCounts(), ['3', '2', '1']);
+  let focused = false;
+  elements.categories.addEventListener('focus', () => (focused = true), {
+    once: true,
+  });
   elements.files.descendants().find((node) => node.textContent === '清除筛选')!
     .onclick!();
+  assert.ok(focused);
   assert.equal(elements.search.value, '');
   assert.equal(elements.categoryName.textContent, '全部文档');
   assert.equal(elements.categoryCount.textContent, '3');

@@ -52,42 +52,48 @@
   gap: 16px;
   justify-content: space-between;
 }
-.tool-categories {
-  display: flex;
+.tool-category-menu {
+  position: relative;
   min-width: 0;
-  flex-wrap: wrap;
-  gap: 10px;
 }
-.tool-categories button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 38px;
-  padding: 6px 16px;
-  border-radius: 24px;
-  overflow-wrap: anywhere;
-  border-color: var(--line);
-  background: var(--surface);
-  color: #42534e;
-  font-size: 14px;
-  font-weight: 500;
+@media (width > 890px) {
+  .tool-category-menu .tool-categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .tool-category-menu .tool-categories button {
+    gap: 7px;
+    min-height: 38px;
+    padding: 6px 16px;
+    border-radius: 24px;
+    border-color: var(--line);
+    background: var(--surface);
+    color: #42534e;
+    font-weight: 500;
+  }
+  .tool-category-menu .tool-categories button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .tool-category-menu .tool-categories button[aria-pressed='true'] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+  .tool-categories .catalog-icon {
+    display: none;
+  }
 }
-.tool-categories button:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.tool-categories button[aria-pressed='true'] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: white;
-}
-.tool-categories span {
-  font-size: 13px;
-  color: var(--muted);
-}
-.tool-categories [aria-pressed='true'] span {
-  color: inherit;
+@media (max-width: 890px) {
+  .tool-toolbar {
+    gap: 8px;
+    margin: 10px 0 12px;
+  }
+  #tool-results,
+  .catalog-summary > span + span::before {
+    display: none;
+  }
 }
 /* Grid and list share the same links and tab order. */
 .tools-grid {
@@ -97,10 +103,10 @@
 }
 .tool {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:
-    'icon title usage arrow'
-    'description description description description';
+    'icon title arrow'
+    'description description description';
   align-items: center;
   align-content: start;
   row-gap: 14px;
@@ -174,27 +180,6 @@
   margin-left: 8px;
   color: #788c85;
 }
-.tool-usage {
-  grid-area: usage;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--muted);
-  font-size: 12px;
-  max-width: 5em;
-}
-[data-view='grid'] .tool-usage:not([hidden]) + .tool-arrow {
-  display: none;
-}
-.tool-usage span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#tools-page .tool-usage svg {
-  width: 14px;
-  height: 14px;
-  flex: none;
-}
 @media (hover: hover) {
   .tool:hover {
     border-color: #90bfae;
@@ -231,8 +216,8 @@
   gap: 10px;
 }
 [data-view='list'] .tool {
-  grid-template-areas: 'icon title description usage arrow';
-  grid-template-columns: auto 190px minmax(0, 1fr) auto auto;
+  grid-template-areas: 'icon title description arrow';
+  grid-template-columns: auto 190px minmax(0, 1fr) auto;
   padding: 14px 20px;
 }
 [data-view='list'] .tool p {
@@ -247,24 +232,10 @@
   .tools-grid {
     gap: 14px;
   }
-  .tool-categories {
-    gap: 6px;
-  }
-  .tool-categories button {
-    padding-inline: 10px;
-  }
 }
 @media (max-width: 720px) {
   #tools-page {
     padding-top: 12px;
-  }
-  .tool-toolbar {
-    align-items: flex-end;
-    margin: 12px 0;
-  }
-  .tool-categories button {
-    font-size: 13px;
-    gap: 5px;
   }
   .tool {
     padding: 16px;
@@ -277,10 +248,10 @@
     font-size: 13px;
   }
   [data-view='list'] .tool {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      'icon title usage arrow'
-      'icon description description description';
+      'icon title arrow'
+      'icon description description';
     row-gap: 4px;
     padding: 12px;
   }
@@ -302,22 +273,6 @@
   .catalog-summary {
     font-size: 12px;
   }
-  .tool-toolbar {
-    position: relative;
-  }
-  .tool-categories {
-    max-width: 360px;
-  }
-  .tool-categories::after {
-    content: '';
-    width: 82px;
-    height: 40px;
-  }
-  .tool-toolbar .catalog-views {
-    position: absolute;
-    bottom: 0;
-    right: 0;
-  }
 }
 @media (max-width: 590px) {
   .tools-grid {
@@ -328,11 +283,5 @@
     height: 38px;
     margin-right: 11px;
     border-radius: 11px;
-  }
-}
-
-@media (max-width: 350px) {
-  .tool-categories button {
-    padding-inline: 7px;
   }
 }

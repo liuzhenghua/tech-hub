@@ -14,7 +14,7 @@ const drafts = new Map<string, Draft>();
 const fields = () => [
   ...root.querySelectorAll<
     HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-  >('input, select, textarea:not([readonly])'),
+  >('input, select, textarea'),
 ];
 function saveDraft(mode: string) {
   drafts.set(
@@ -34,8 +34,9 @@ function restoreDraft(mode: string) {
     node.value = saved.value;
     if (node instanceof HTMLInputElement && saved.checked !== undefined)
       node.checked = saved.checked;
+    // Refresh option tabs without treating restored selections as user edits.
     if (node instanceof HTMLSelectElement)
-      node.dispatchEvent(new Event('change', { bubbles: true }));
+      node.dispatchEvent(new Event('change'));
   });
   root.dispatchEvent(new Event('input', { bubbles: true }));
 }

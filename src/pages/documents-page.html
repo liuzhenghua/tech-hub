@@ -38,22 +38,12 @@
         <div class="catalog-search" role="search"></div>
         <aside class="library-sidebar" aria-label="文档分类">
           <h2>文档分类</h2>
-          <button
-            id="category-toggle"
-            type="button"
-            aria-controls="categories"
-            aria-expanded="false"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3 5h18M6 12h12M9 19h6" />
-            </svg>
-            <span id="category-name">全部文档</span>
-            <span id="category-count" aria-live="polite"></span>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </button>
-          <div id="categories" role="group" aria-label="文档分类"></div>
+          <div
+            id="categories"
+            class="category-options"
+            role="group"
+            aria-label="文档分类"
+          ></div>
         </aside>
         <div class="document-order">
           <svg viewBox="0 0 24 24" aria-hidden="true">

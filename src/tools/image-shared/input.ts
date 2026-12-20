@@ -99,6 +99,13 @@ export function mountImageInput(
   document.addEventListener(
     'paste',
     (event) => {
+      const target = event.target;
+      if (
+        event.defaultPrevented ||
+        (target instanceof HTMLElement &&
+          (target.isContentEditable || target.matches('input, textarea')))
+      )
+        return;
       const file = [...(event.clipboardData?.files || [])].find((item) =>
         item.type.startsWith('image/'),
       );

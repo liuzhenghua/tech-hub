@@ -1,6 +1,47 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createAnalysisTask } from '../src/tools/utilities/task';
+import { reactiveInputs } from '../src/tools/utilities/ui';
+
+test('clearing or replacing an analysis cancels work queued by input and blur', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const root = new EventTarget() as HTMLElement;
+  let runs = 0;
+  let active = false;
+  const analysis = reactiveInputs(
+    root,
+    () => {
+      runs++;
+      active = true;
+    },
+    () => {
+      active = false;
+    },
+  );
+  root.dispatchEvent(new Event('input'));
+  root.dispatchEvent(new Event('change'));
+  analysis.reset();
+  t.mock.timers.tick(500);
+  assert.equal(runs, 0);
+
+  root.dispatchEvent(new Event('change'));
+  analysis.runNow();
+  assert.equal(runs, 1);
+  t.mock.timers.tick(500);
+  assert.equal(runs, 1);
+
+  root.dispatchEvent(new Event('input'));
+  assert.equal(active, false);
+  root.dispatchEvent(new Event('input'));
+  t.mock.timers.tick(500);
+  assert.equal(runs, 2);
+
+  root.dispatchEvent(new Event('change'));
+  analysis.dispose();
+  root.dispatchEvent(new Event('input'));
+  t.mock.timers.tick(500);
+  assert.equal(runs, 2);
+});
 
 test('analysis tasks terminate superseded workers and reject stale results and errors', (context) => {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'Worker');

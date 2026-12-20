@@ -1,23 +1,7 @@
+import { catalogIcon } from '../components/catalog-icon';
 import { documentHash } from '../routes';
 import type { DocumentSession } from './session';
 import type { DocumentEntry } from './types';
-
-const icons = {
-  folder:
-    'M3 7V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM3 10h18',
-  library: 'M4 4h4v16H4zM8 4h4v16H8zM14 5l4-1 4 15-4 1z',
-  date: 'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16',
-  arrow: 'M5 19 19 5M6 5h13v13',
-  expand: 'm6 15 6-6 6 6',
-};
-
-export function catalogIcon(name: keyof typeof icons) {
-  const icon = document.createElement('span');
-  icon.className = 'catalog-icon';
-  icon.setAttribute('aria-hidden', 'true');
-  icon.innerHTML = `<svg viewBox="0 0 24 24"><path d="${icons[name]}"/></svg>`;
-  return icon;
-}
 
 const dateFormat = new Intl.DateTimeFormat('zh-CN', {
   year: 'numeric',

@@ -7,10 +7,10 @@ const drafts = [1, 2, 3];
 export function mountEditorDrafts(
   root: HTMLElement,
   tool: ToolDefinition,
-  draftLabel = '草稿',
 ): () => void {
   const selector = document.createElement('div');
   selector.className = 'editor-draft-selector';
+  selector.append('草稿');
   selector.setAttribute('role', 'group');
   selector.setAttribute('aria-label', `${tool.title}草稿`);
 
@@ -44,7 +44,8 @@ export function mountEditorDrafts(
   const buttons = drafts.map((draft) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = `${draftLabel} ${draft}`;
+    button.textContent = String(draft);
+    button.setAttribute('aria-label', `草稿 ${draft}`);
     button.addEventListener(
       'click',
       () => {

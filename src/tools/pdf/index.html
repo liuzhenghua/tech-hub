@@ -29,6 +29,7 @@
         <div class="editor-head">
           <span id="pdf-name">PDF 页面</span>
           <div class="editor-controls">
+            <span id="pdf-progress" hidden></span>
             <button id="pick-pdf">选择 PDF</button
             ><button id="clear-pdf" disabled>清空</button>
           </div>
@@ -46,7 +47,7 @@
           <label><input id="select-all" type="checkbox" disabled /> 全选</label
           ><span id="selection-count">未选择页面</span>
           <label for="export-dpi">导出清晰度</label>
-          <select id="export-dpi">
+          <select id="export-dpi" aria-label="导出清晰度">
             <option value="150">标准 · 150 DPI</option>
             <option value="300" selected>高清 · 300 DPI</option>
             <option value="600">超清 · 600 DPI</option>

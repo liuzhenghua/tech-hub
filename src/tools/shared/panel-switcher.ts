@@ -1,3 +1,5 @@
+import { exitPreviewExpansion } from './panel-expansion';
+
 const scrollSurfaces = 'textarea, .json-tree, .markdown-body';
 
 export function createPanelSwitcher(host: HTMLElement) {
@@ -7,6 +9,7 @@ export function createPanelSwitcher(host: HTMLElement) {
     const previous = host.firstElementChild;
     if (previous === panel) return;
     if (previous) {
+      exitPreviewExpansion(previous);
       const positions = Array.from(
         previous.querySelectorAll<HTMLElement>(scrollSurfaces),
         (element) => ({

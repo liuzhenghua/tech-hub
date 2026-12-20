@@ -1,6 +1,6 @@
 import { createToast } from '../../toast';
 import { setButtonLabel } from './button-label';
-import type { ToolDefinition, CryptoParameters } from './types';
+import type { ToolDefinition, ToolResult, CryptoParameters } from './types';
 import { readState, writeState } from './storage';
 import { renderJSONTree } from './tree';
 import { renderMarkdown } from '../../markdown';
@@ -8,6 +8,7 @@ import { markdownParser as marked } from '../../markdown-parser';
 import DOMPurify from 'dompurify';
 import { encodeBytes } from './bytes';
 import { mountOptionTabs } from './option-tabs';
+import { exitPreviewExpansion } from './panel-expansion';
 
 export function mountEditor(
   root: HTMLElement,
@@ -61,6 +62,7 @@ export function mountEditor(
   ] as const;
   const field = (id: string) =>
     element<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(id);
+  const inputError = root.querySelector<HTMLElement>('#input-error');
   const status = element('status');
   const toast = createToast(status);
   const message = (text: string, error = false) => {
@@ -107,7 +109,13 @@ export function mountEditor(
       sm2Prefix: field('sm2-prefix').value,
     };
   }
+  function setInputError(text = '') {
+    if (!inputError) return;
+    inputError.textContent = text;
+    input.setAttribute('aria-invalid', String(Boolean(text)));
+  }
   function view() {
+    element<HTMLButtonElement>('clear').disabled = !input.value;
     const hasTree = tool.id === 'json' && output.value !== '';
     element('json-controls').hidden = !hasTree;
     for (const id of ['expand-all', 'collapse-all', 'tree-expand-toggle']) {
@@ -140,6 +148,7 @@ export function mountEditor(
     }
   }
   function clear() {
+    setInputError();
     message('');
     if (tool.id === 'crypto')
       root.querySelector('label[for="output"]')!.textContent = '处理结果';
@@ -169,12 +178,41 @@ export function mountEditor(
           message(error instanceof Error ? error.message : String(error), true);
       });
   }
+  function showRunError(action: string, error: unknown) {
+    const text = error instanceof Error ? error.message : String(error);
+    if (tool.id === 'jwt' && action === 'verify') {
+      element('jwt-info').textContent = '签名未完成校验，请检查密钥与算法。';
+      element('jwt-info').hidden = false;
+    } else {
+      clear();
+      persist();
+    }
+    if (inputError) setInputError(text);
+    else message(text, true);
+  }
+  function showResult(action: string, result: ToolResult) {
+    output.value = result.output;
+    if (tool.id === 'crypto') {
+      root.querySelector('label[for="output"]')!.textContent =
+        action === 'encrypt' ? '密文' : '解密原文';
+    }
+    if (result.json) {
+      renderJSONTree(tree, JSON.parse(result.output), message);
+      if (action === 'minify') treeMode = false;
+    }
+    element('jwt-info').textContent = result.info || '';
+    element('jwt-info').hidden = !result.info;
+    if (tool.markdown) queueMarkdown(input.value, revision);
+    view();
+    persist();
+  }
   async function run(action: string) {
     if (busy) return;
     const token = ++revision;
     busy = true;
     setBusy();
-    message('处理中…');
+    setInputError();
+    if (!inputError) message('处理中…');
     try {
       const result = await tool.run({
         value: input.value,
@@ -185,30 +223,10 @@ export function mountEditor(
         parameters: parameters(),
       });
       if (disposed || token !== revision) return;
-      output.value = result.output;
-      if (tool.id === 'crypto') {
-        root.querySelector('label[for="output"]')!.textContent =
-          action === 'encrypt' ? '密文' : '解密原文';
-      }
-      if (result.json) {
-        renderJSONTree(tree, JSON.parse(result.output), message);
-        if (action === 'minify') treeMode = false;
-      }
-      element('jwt-info').textContent = result.info || '';
-      element('jwt-info').hidden = !result.info;
-      if (tool.markdown) queueMarkdown(input.value, token);
-      view();
-      persist();
-      message('完成');
+      showResult(action, result);
+      if (!inputError) message('完成');
     } catch (error) {
-      if (!disposed && token === revision) {
-        if (tool.id === 'jwt' && action === 'verify') {
-          element('jwt-info').textContent =
-            '签名未完成校验，请检查密钥与算法。';
-          element('jwt-info').hidden = false;
-        } else clear();
-        message(error instanceof Error ? error.message : String(error), true);
-      }
+      if (!disposed && token === revision) showRunError(action, error);
     } finally {
       busy = false;
       if (!disposed) setBusy();
@@ -270,11 +288,13 @@ export function mountEditor(
       reuse.disabled = !output.value;
       reuse.onclick = () => {
         if (busy || !output.value) return;
+        exitPreviewExpansion(root);
         input.value = output.value;
         inputChanged();
         input.scrollTop = 0;
         input.scrollLeft = 0;
         input.focus({ preventScroll: true });
+        input.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         message('已用结果替换原文，请选择操作继续处理。');
       };
       output
@@ -295,10 +315,8 @@ export function mountEditor(
   }
   function inputChanged() {
     revision++;
-    element('count').textContent =
-      `· ${new TextEncoder().encode(input.value).length} 字节`;
+    updateCount();
     clear();
-    message('');
     clearTimeout(timer);
     if (tool.markdown) {
       const token = revision;
@@ -362,8 +380,7 @@ export function mountEditor(
     output.value = state.output || '';
     wrap = state.wrap !== false;
     updateWrap();
-    element('count').textContent =
-      `· ${new TextEncoder().encode(input.value).length} 字节`;
+    updateCount();
   }
   on(variant, 'change', () => {
     revision++;
@@ -413,6 +430,7 @@ export function mountEditor(
   on(element('clear'), 'click', () => {
     input.value = '';
     inputChanged();
+    input.focus();
   });
   function updateWrap() {
     input.wrap = wrap ? 'soft' : 'off';
@@ -481,9 +499,12 @@ export function mountEditor(
   });
   on(window, 'pagehide', () => persist());
   updateWrap();
-  element('count').textContent = input.value
-    ? `· ${new TextEncoder().encode(input.value).length} 字节`
-    : '';
+  function updateCount() {
+    element('count').textContent = input.value
+      ? `· ${new TextEncoder().encode(input.value).length} 字节`
+      : '';
+  }
+  updateCount();
   view();
   if (tool.id === 'json' && output.value) {
     try {

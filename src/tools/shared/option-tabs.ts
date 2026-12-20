@@ -16,7 +16,7 @@ export function mountOptionTabs(select: HTMLSelectElement): () => void {
     button.textContent =
       label?.textContent === '缩进'
         ? option.value === 'tab'
-          ? 'Tab 缩进'
+          ? 'Tab'
           : `${option.text} 空格`
         : option.text;
     button.addEventListener(

@@ -3,25 +3,21 @@
     <div class="catalog-search" role="search"></div>
     <div class="catalog-summary">
       <span id="tool-results" role="status" aria-live="polite"></span>
-      <span>按使用次数排序</span>
+      <span>最近使用优先</span>
     </div>
   </div>
   <div class="tool-toolbar">
-    <div
-      id="tool-categories"
-      class="tool-categories"
-      role="group"
-      aria-label="工具分类"
-    ></div>
+    <div class="tool-category-menu">
+      <div
+        id="tool-categories"
+        class="category-options tool-categories"
+        role="group"
+        aria-label="工具分类"
+      ></div>
+    </div>
     <div class="catalog-views" role="group" aria-label="显示方式"></div>
   </div>
   <template id="tool-meta">
-    <span class="tool-usage" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M5 20v-7m7 7V4m7 16V9" />
-      </svg>
-      <span></span>
-    </span>
     <svg class="tool-arrow" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M5 19 19 5M6 5h13v13" />
     </svg>

@@ -34,7 +34,7 @@
   grid-area: views;
   align-self: center;
 }
-.library-layout :where(.catalog-icon, .document-order, #category-toggle) svg {
+.document-order svg {
   width: 18px;
   height: 18px;
   flex: none;
@@ -43,10 +43,6 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.75;
-}
-.catalog-icon {
-  display: inline-flex;
-  flex: none;
 }
 .document-order {
   grid-area: order;
@@ -75,48 +71,6 @@
   margin: 4px 10px 12px;
   font-size: 15px;
 }
-#category-toggle {
-  display: none;
-}
-#categories {
-  display: grid;
-  gap: 4px;
-}
-#categories button,
-#category-toggle {
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  min-height: 40px;
-  padding: 7px 10px;
-  border-radius: 9px;
-  background: transparent;
-  color: #43544e;
-  font-size: 14px;
-  text-align: left;
-}
-#categories button {
-  display: flex;
-  overflow-wrap: anywhere;
-}
-#categories button:hover {
-  background: var(--bg);
-  color: var(--accent);
-}
-#categories button[aria-pressed='true'] {
-  background: var(--surface-soft);
-  color: var(--accent);
-  font-weight: 650;
-}
-.category-count {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-  font-size: 13px;
-}
-#categories button[aria-pressed='false'] :is(.category-count, .catalog-icon) {
-  color: var(--muted);
-}
-
 /* Results */
 .document-grid {
   grid-area: files;
@@ -147,8 +101,7 @@
   color: #788c85;
 }
 .document-folder,
-.document-folder span,
-#category-name {
+.document-folder span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -356,41 +309,8 @@
     max-height: none;
     overflow: visible;
   }
-  .library-sidebar h2,
-  #category-toggle[aria-expanded='false'] + #categories {
+  .library-sidebar h2 {
     display: none;
-  }
-  #category-toggle {
-    display: flex;
-    gap: 7px;
-    max-width: 100%;
-    background: var(--surface);
-    color: var(--accent);
-    border-color: var(--line);
-  }
-  #category-count {
-    flex: none;
-    color: var(--muted);
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  #category-toggle[aria-expanded='true'] svg:last-child {
-    transform: rotate(180deg);
-  }
-  #categories {
-    position: absolute;
-    top: calc(100% + 6px);
-    z-index: 4;
-    width: min(300px, 100vw - 2 * var(--gutter));
-    max-height: min(48dvh, 420px);
-    overflow: auto;
-    overscroll-behavior: contain;
-    padding: 10px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    box-shadow: 0 8px 28px #173d3221;
   }
 }
 @media (max-width: 720px) {

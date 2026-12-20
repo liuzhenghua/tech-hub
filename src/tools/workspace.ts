@@ -14,7 +14,7 @@ export function mountWorkspace(root: HTMLElement): () => void {
     {
       json: {
         title: jsonTool.title,
-        mount: (root) => mountEditorDrafts(root, jsonTool, 'JSON'),
+        mount: (root) => mountEditorDrafts(root, jsonTool),
       },
       strings: {
         title: stringsTool.title,

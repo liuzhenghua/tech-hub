@@ -6,10 +6,6 @@
   min-height: 0;
   gap: 12px;
 }
-.utility-page .tool-header,
-.utility-page .tool-switch {
-  flex-wrap: wrap;
-}
 .utility-page .bottom-toolbar,
 .utility-pattern-panel,
 .utility-status,
@@ -27,6 +23,7 @@
 }
 .utility-hint,
 .utility-status {
+  max-width: 100%;
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -54,6 +51,11 @@
   min-height: 18px;
   color: var(--muted);
   font-size: 12px;
+}
+.utility-status.error {
+  color: #b42318;
+  max-height: 6em;
+  overflow: auto;
 }
 .utility-columns {
   display: grid;
@@ -143,7 +145,7 @@
   margin: 0;
   accent-color: var(--accent);
 }
-.utility-diff-workbench {
+.utility-page .utility-diff-workbench {
   flex: 1;
   min-height: 240px;
 }
@@ -160,11 +162,7 @@
   background: var(--bg);
   overflow: auto;
 }
-.utility-diff-headings > .editor {
-  border: 0;
-  border-radius: 0;
-}
-.utility-diff-headings > .editor:first-child {
+.utility-diff-headings > .editor-head:first-child {
   border-right: 1px solid var(--line);
 }
 .utility-diff-inputs {
@@ -382,7 +380,7 @@
   padding: 0 16px;
 }
 .regex-matches:empty::before {
-  content: '输入表达式和文本以查看匹配详情';
+  content: attr(data-empty-message);
   display: block;
   padding: 16px 0;
   color: var(--muted);
@@ -422,14 +420,14 @@
     height: auto;
     min-height: 100dvh;
   }
-  .utility-columns {
+  .utility-time {
     min-height: 320px;
   }
   .utility-regex-layout {
     min-height: 560px;
   }
-  .utility-diff-workbench {
-    min-height: 480px;
+  .utility-page .utility-diff-workbench {
+    min-height: clamp(300px, 52dvh, 480px);
   }
 }
 @media (max-width: 760px) {
@@ -449,12 +447,20 @@
   .utility-regex-layout > .editor {
     min-height: 280px;
   }
-  .utility-regex-preview {
+  .utility-page .utility-regex-preview {
     min-height: 200px;
   }
-  .utility-regex-details {
+  .utility-page .utility-regex-details {
     min-height: 280px;
     max-height: 500px;
+  }
+  .utility-page .toolbar:has(#diff-mode) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .utility-page .toolbar:has(#diff-mode) .option-tabs button {
+    flex: 1;
   }
   .utility-pattern-row > label {
     flex-basis: 100%;
@@ -471,6 +477,11 @@
   }
   .diff-number {
     flex-basis: 3ch;
+  }
+}
+@media (max-width: 480px) {
+  .utility-page .tool-switch button span {
+    display: none;
   }
 }
 .regex-syntax {

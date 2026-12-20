@@ -72,9 +72,12 @@ export function mountTime(root: HTMLElement): () => void {
     () => convert('stamp'),
     { signal: events.signal },
   );
-  function clearResults() {
-    input('date-output').value = '';
-    input('stamp-output').value = '';
+  function clearResults(event: Event) {
+    const field = (event.target as HTMLElement).id;
+    if (field === 'timestamp' || field === 'time-unit' || field === 'time-zone')
+      input('date-output').value = '';
+    if (field === 'date-input' || field === 'time-zone')
+      input('stamp-output').value = '';
     toast.show('');
     updateCopyButtons(root);
   }

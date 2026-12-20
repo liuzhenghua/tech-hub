@@ -4,7 +4,13 @@ recordUsage('pdf', true);
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { renderPagePng } from './render';
 import { mountPagePreview } from './preview';
-type PageImage = { page: number; blob: Blob; url: string };
+import {
+  draggedImageIndex,
+  IMAGE_DRAG_TYPE,
+  selectAllPages,
+  selectionState,
+} from './model';
+type Thumbnail = { checkbox: HTMLInputElement; url: string };
 type ImageItem = { file: File; url: string };
 const root = document.querySelector<HTMLElement>('main')!;
 const pdfInput = root.querySelector<HTMLInputElement>('#pdf-file')!;
@@ -18,11 +24,12 @@ const makePdf = root.querySelector<HTMLButtonElement>('#make-pdf')!;
 const toast = createToast(root.querySelector<HTMLElement>('#status')!);
 const message = toast.show;
 const events = new AbortController();
-const pages = new Map<number, PageImage>();
-const selected = new Set<number>();
+const thumbnails = new Map<number, Thumbnail>();
+let selected = new Set<number>();
 const images: ImageItem[] = [];
 let generation = 0;
 let documentPdf: PDFDocumentProxy | undefined;
+let loading = false;
 let exporting = false;
 const mode = root.querySelector<HTMLSelectElement>('#pdf-mode')!;
 const disposeTabs = mountOptionTabs(mode);
@@ -30,10 +37,7 @@ const node = (id: string) => root.querySelector<HTMLElement>(`#${id}`)!;
 const preview = mountPagePreview({
   document: () => documentPdf,
   selected: (page) => selected.has(page),
-  select: (page, value) => {
-    value ? selected.add(page) : selected.delete(page);
-    renderPages();
-  },
+  select: selectPage,
 });
 mode.addEventListener(
   'change',
@@ -60,18 +64,17 @@ node('pick-images').addEventListener('click', () => imageInput.click(), {
 node('image-empty').addEventListener('click', () => imageInput.click(), {
   signal: events.signal,
 });
-node('clear-pdf').addEventListener(
-  'click',
-  () => {
-    generation++;
-    disposePages();
-    pdfInput.value = '';
-    node('pdf-name').textContent = 'PDF 页面';
-    updateSelection();
-    message('');
-  },
-  { signal: events.signal },
-);
+function clearPdf() {
+  generation++;
+  disposePages();
+  node('pdf-name').textContent = 'PDF 页面';
+  node('pdf-name').removeAttribute('title');
+  updateSelection();
+  message('');
+}
+node('clear-pdf').addEventListener('click', clearPdf, {
+  signal: events.signal,
+});
 node('clear-images').addEventListener(
   'click',
   () => {
@@ -156,63 +159,80 @@ function disposePages() {
   preview.close();
   void documentPdf?.loadingTask.destroy().catch(() => {});
   documentPdf = undefined;
-  for (const page of pages.values()) URL.revokeObjectURL(page.url);
-  pages.clear();
+  loading = false;
+  for (const thumbnail of thumbnails.values())
+    URL.revokeObjectURL(thumbnail.url);
+  thumbnails.clear();
   selected.clear();
   pagesNode.replaceChildren();
 }
-function renderPages() {
-  pagesNode.replaceChildren();
-  for (const page of pages.values()) {
-    const card = document.createElement('div');
-    card.className = 'pdf-page-card';
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.checked = selected.has(page.page);
-    checkbox.setAttribute('aria-label', `选择第 ${page.page} 页`);
-    checkbox.addEventListener(
-      'change',
-      () => {
-        checkbox.checked ? selected.add(page.page) : selected.delete(page.page);
-        updateSelection();
-      },
-      { signal: events.signal },
-    );
-    const image = document.createElement('img');
-    image.src = page.url;
-    image.alt = `PDF 第 ${page.page} 页`;
-    const caption = document.createElement('span');
-    caption.textContent = `第 ${page.page} 页`;
-    const open = document.createElement('button');
-    open.className = 'pdf-preview-open';
-    open.type = 'button';
-    open.setAttribute('aria-label', `放大预览第 ${page.page} 页`);
-    open.append(image, caption);
-    open.addEventListener('click', () => void preview.show(page.page), {
-      signal: events.signal,
-    });
-    card.append(checkbox, open);
-    pagesNode.append(card);
-  }
+function selectPage(page: number, checked: boolean) {
+  if (!documentPdf || page < 1 || page > documentPdf.numPages) return;
+  checked ? selected.add(page) : selected.delete(page);
+  const thumbnail = thumbnails.get(page);
+  if (thumbnail) thumbnail.checkbox.checked = checked;
   updateSelection();
 }
+function appendThumbnail(page: number, blob: Blob) {
+  const card = document.createElement('div');
+  card.className = 'pdf-page-card';
+  const checkbox = document.createElement('input');
+  checkbox.type = 'checkbox';
+  checkbox.checked = selected.has(page);
+  checkbox.setAttribute('aria-label', `选择第 ${page} 页`);
+  checkbox.addEventListener(
+    'change',
+    () => selectPage(page, checkbox.checked),
+    {
+      signal: events.signal,
+    },
+  );
+  const image = document.createElement('img');
+  const url = URL.createObjectURL(blob);
+  thumbnails.set(page, { url, checkbox });
+  image.src = url;
+  image.alt = `PDF 第 ${page} 页`;
+  const caption = document.createElement('span');
+  caption.textContent = `第 ${page} 页`;
+  const open = document.createElement('button');
+  open.className = 'pdf-preview-open';
+  open.type = 'button';
+  open.setAttribute('aria-label', `放大预览第 ${page} 页`);
+  open.append(image, caption);
+  open.addEventListener('click', () => void preview.show(page), {
+    signal: events.signal,
+  });
+  card.append(checkbox, open);
+  pagesNode.append(card);
+}
+function updateProgress() {
+  const progress = node('pdf-progress');
+  progress.hidden = !loading;
+  if (!loading) return;
+  progress.textContent = documentPdf
+    ? `正在生成缩略图 ${thumbnails.size} / ${documentPdf.numPages}`
+    : '正在读取 PDF…';
+}
 function updateSelection() {
-  node('pdf-empty').hidden = pages.size > 0;
-  (node('clear-pdf') as HTMLButtonElement).disabled = pages.size === 0;
-  node('selection-count').textContent = pages.size
-    ? `已选 ${selected.size} / ${pages.size} 页`
-    : '未选择页面';
-  selectAll.disabled = pages.size === 0;
-  selectAll.checked = pages.size > 0 && selected.size === pages.size;
-  selectAll.indeterminate = selected.size > 0 && selected.size < pages.size;
+  const total = documentPdf?.numPages ?? 0;
+  const state = selectionState(total, selected);
+  node('pdf-empty').hidden = loading || total > 0;
+  (node('clear-pdf') as HTMLButtonElement).disabled = !loading && !total;
+  node('selection-count').textContent = state.label;
+  updateProgress();
+  selectAll.disabled = !total;
+  selectAll.checked = state.checked;
+  selectAll.indeterminate = state.indeterminate;
   downloadSelected.disabled = selected.size === 0 || exporting;
 }
 async function loadPdf(file: File) {
   const task = ++generation;
   disposePages();
+  loading = true;
   updateSelection();
   node('pdf-name').textContent = file.name;
-  message('正在读取 PDF…');
+  node('pdf-name').title = file.name;
+  message('');
   try {
     const [pdfjs, worker] = await Promise.all([
       import('pdfjs-dist'),
@@ -226,20 +246,28 @@ async function loadPdf(file: File) {
       return;
     }
     documentPdf = pdf;
+    updateSelection();
     for (let number = 1; number <= pdf.numPages; number++) {
       const blob = await renderPagePng(pdf, number, 72);
       if (task !== generation) return;
-      pages.set(number, { page: number, blob, url: URL.createObjectURL(blob) });
-      renderPages();
+      appendThumbnail(number, blob);
+      updateProgress();
     }
-    message(`已载入 ${pdf.numPages} 页，请选择需要保存的页面。`);
+    if (!exporting && !selected.size && mode.value === 'split')
+      message(`已载入 ${pdf.numPages} 页，请选择需要保存的页面。`);
   } catch (error) {
-    if (task === generation)
-      message(
-        error instanceof Error
-          ? `PDF 处理失败：${error.message}`
-          : 'PDF 处理失败',
-      );
+    if (task !== generation) return;
+    if (!thumbnails.size) clearPdf();
+    message(
+      error instanceof Error
+        ? `PDF 处理失败：${error.message}`
+        : 'PDF 处理失败',
+    );
+  } finally {
+    if (task === generation) {
+      loading = false;
+      updateSelection();
+    }
   }
 }
 function download(blob: Blob, filename: string) {
@@ -255,8 +283,8 @@ function renderImages() {
   images.forEach((item, index) => {
     const row = document.createElement('li');
     row.draggable = true;
-    row.dataset.index = String(index);
     const preview = document.createElement('img');
+    preview.draggable = false;
     preview.src = item.url;
     preview.alt = '';
     const name = document.createElement('span');
@@ -292,7 +320,7 @@ function renderImages() {
     row.addEventListener(
       'dragstart',
       (event) => {
-        event.dataTransfer?.setData('text/plain', String(index));
+        event.dataTransfer?.setData(IMAGE_DRAG_TYPE, String(index));
       },
       { signal: events.signal },
     );
@@ -303,8 +331,8 @@ function renderImages() {
       'drop',
       (event) => {
         event.preventDefault();
-        const from = Number(event.dataTransfer?.getData('text/plain'));
-        if (Number.isInteger(from)) moveImage(from, index);
+        const from = draggedImageIndex(event.dataTransfer);
+        if (from !== undefined) moveImage(from, index);
       },
       { signal: events.signal },
     );
@@ -335,6 +363,7 @@ pdfInput.addEventListener(
   'change',
   () => {
     const file = pdfInput.files?.[0];
+    pdfInput.value = '';
     if (file) void loadPdf(file);
   },
   { signal: events.signal },
@@ -342,9 +371,11 @@ pdfInput.addEventListener(
 selectAll.addEventListener(
   'change',
   () => {
-    selected.clear();
-    if (selectAll.checked) for (const page of pages.keys()) selected.add(page);
-    renderPages();
+    if (!documentPdf) return;
+    selected = selectAllPages(documentPdf.numPages, selectAll.checked);
+    for (const [page, { checkbox }] of thumbnails)
+      checkbox.checked = selected.has(page);
+    updateSelection();
   },
   { signal: events.signal },
 );

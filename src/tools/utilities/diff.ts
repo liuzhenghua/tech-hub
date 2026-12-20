@@ -1,3 +1,5 @@
+import { parseJSONInput } from '../shared/json-input';
+
 export interface DiffLine {
   kind: 'same' | 'remove' | 'add';
   text: string;
@@ -13,8 +15,8 @@ function sortedJSON(value: unknown): unknown {
       .map(([key, item]) => [key, sortedJSON(item)]),
   );
 }
-export function normalizeJSON(value: string): string {
-  const parsed = JSON.parse(value, (_key, item: unknown) => {
+export function normalizeJSON(value: string, field = '输入内容'): string {
+  const parsed = parseJSONInput(value, field, (_key, item) => {
     if (
       typeof item === 'number' &&
       (!Number.isFinite(item) ||

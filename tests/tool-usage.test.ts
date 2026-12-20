@@ -1,29 +1,60 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readUsage, recordUsage } from '../src/tool-usage';
+import { readRecentTools, recordUsage } from '../src/tool-usage';
 
-test('usage validates stored counts and counts each tool independently', () => {
+function withStorage(store: Partial<Storage>, run: () => void) {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
-  let raw = '{"json":2,"crypto":-1,"unknown":8,"strings":"3"}';
   Object.defineProperty(globalThis, 'localStorage', {
     configurable: true,
-    value: {
-      getItem: () => raw,
-      setItem: (_key: string, value: string) => {
-        raw = value;
-      },
-    },
+    value: store,
   });
   try {
-    assert.deepEqual(readUsage(), { json: 2 });
-    recordUsage('json');
-    recordUsage('encoding');
-    recordUsage('invalid');
-    assert.deepEqual(readUsage(), { json: 3, encoding: 1 });
-    raw = 'invalid JSON';
-    assert.deepEqual(readUsage(), {});
+    run();
   } finally {
     if (previous) Object.defineProperty(globalThis, 'localStorage', previous);
     else Reflect.deleteProperty(globalThis, 'localStorage');
   }
+}
+
+test('last tool opened comes first regardless of past frequency', () => {
+  const saved = new Map([['tool-usage-counts', '{"json":100}']]);
+  withStorage(
+    {
+      getItem: (key) => saved.get(key) ?? null,
+      setItem: (key, value) => saved.set(key, value),
+    },
+    () => {
+      assert.deepEqual(readRecentTools(), []);
+      for (const id of [
+        'json',
+        'json',
+        'encoding',
+        'regex',
+        'encoding',
+        'invalid',
+      ])
+        recordUsage(id);
+      assert.deepEqual(readRecentTools(), ['encoding', 'regex', 'json']);
+      assert.equal(saved.get('tool-usage-counts'), '{"json":100}');
+    },
+  );
+});
+
+test('recent tools ignore duplicates, unknown ids and malformed records', () => {
+  let raw = '["json", "unknown", "strings", "json", null, 7]';
+  withStorage({ getItem: () => raw }, () => {
+    assert.deepEqual(readRecentTools(), ['json', 'strings']);
+    for (raw of ['invalid JSON', 'null', '{"json":2}'])
+      assert.deepEqual(readRecentTools(), []);
+  });
+});
+
+test('storage errors do not prevent opening tools', () => {
+  const blocked = () => {
+    throw new Error('Storage blocked');
+  };
+  withStorage({ getItem: blocked, setItem: blocked }, () => {
+    assert.deepEqual(readRecentTools(), []);
+    assert.doesNotThrow(() => recordUsage('json'));
+  });
 });

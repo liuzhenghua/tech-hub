@@ -8,8 +8,10 @@ self.onmessage = (event: MessageEvent) => {
         result: testRegex(data.pattern, data.flags, data.text),
       });
     else {
-      const left = data.json ? normalizeJSON(data.left) : data.left;
-      const right = data.json ? normalizeJSON(data.right) : data.right;
+      const left = data.json ? normalizeJSON(data.left, '原文') : data.left;
+      const right = data.json
+        ? normalizeJSON(data.right, '修改后内容')
+        : data.right;
       self.postMessage({ result: compareLines(left, right) });
     }
   } catch (error) {

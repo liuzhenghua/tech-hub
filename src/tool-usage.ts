@@ -1,5 +1,5 @@
-const storageKey = 'tool-usage-counts';
-export const toolIds = [
+export const recentToolsKey = 'tool-recent-ids';
+const toolIds = [
   'json',
   'strings',
   'clipboard',
@@ -18,34 +18,36 @@ export const toolIds = [
   'regex',
   'lan-transfer',
 ] as const;
-export type ToolId = (typeof toolIds)[number];
-export function readUsage(): Partial<Record<ToolId, number>> {
+type ToolId = (typeof toolIds)[number];
+
+function isToolId(value: unknown): value is ToolId {
+  return typeof value === 'string' && toolIds.includes(value as ToolId);
+}
+
+export function readRecentTools(): ToolId[] {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(storageKey) || '{}');
-    if (!value || typeof value !== 'object') return {};
-    return Object.fromEntries(
-      Object.entries(value).filter(
-        ([id, count]) =>
-          toolIds.includes(id as ToolId) &&
-          Number.isSafeInteger(count) &&
-          Number(count) >= 0,
-      ),
+    const value: unknown = JSON.parse(
+      localStorage.getItem(recentToolsKey) || '[]',
     );
+    return Array.isArray(value) ? [...new Set(value.filter(isToolId))] : [];
   } catch {
-    return {};
+    return [];
   }
 }
+
 export function recordUsage(id: string, initial = false): void {
-  if (!toolIds.includes(id as ToolId)) return;
+  if (!isToolId(id)) return;
   const navigation = performance.getEntriesByType('navigation')[0] as
     PerformanceNavigationTiming | undefined;
   if (initial && navigation?.type === 'reload') return;
-  const counts = readUsage();
-  const key = id as ToolId;
-  counts[key] = Math.min((counts[key] || 0) + 1, Number.MAX_SAFE_INTEGER);
+  const recent = readRecentTools();
+  if (recent[0] === id) return;
   try {
-    localStorage.setItem(storageKey, JSON.stringify(counts));
+    localStorage.setItem(
+      recentToolsKey,
+      JSON.stringify([id, ...recent.filter((tool) => tool !== id)]),
+    );
   } catch {
-    /* Storage may be unavailable. */
+    /* The catalog still works in its default order without storage. */
   }
 }

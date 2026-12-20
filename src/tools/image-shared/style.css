@@ -377,6 +377,7 @@
 .image-settings select,
 .image-settings input[type='number'] {
   width: 100%;
+  min-width: 0;
   padding: 8px 10px;
   min-height: 40px;
 }
@@ -405,7 +406,7 @@
 }
 .coordinate-fields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 .coordinate-fields label {
@@ -731,21 +732,23 @@
   .crop-stage > img {
     max-height: 55vh;
   }
+}
+@media (min-width: 560px) and (max-width: 700px) {
   .image-settings {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .image-settings > section {
-    border-top: 1px solid var(--line);
+  .image-settings > section:nth-child(even) {
+    border-left: 1px solid var(--line);
   }
-  .image-settings > section:first-child {
+  .image-settings > section:nth-child(2) {
     border-top: 0;
+  }
+  .image-settings > section:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 @media (max-width: 420px) {
-  .image-settings {
-    display: block;
-  }
   .empty-features {
     gap: 12px;
   }

@@ -1,13 +1,14 @@
 .tool-header {
-  position: static;
-  max-width: none;
-  padding: 0 0 12px;
+  gap: 16px;
+  padding: 0 0 10px;
   margin: 0;
-  justify-content: flex-start;
 }
 .tool-header .back-button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 36px;
   margin: 0;
   padding: 0;
   line-height: 1.4;
@@ -16,7 +17,7 @@
 }
 .tool-header h1 {
   line-height: 1.4;
-  font-size: 20px;
+  font-size: 19px;
   margin: 0;
 }
 .tool-header > span {
@@ -32,27 +33,56 @@
 .tool-header .tool-switch :is(button, a) {
   display: inline-flex;
   align-items: center;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  min-height: 32px;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  min-height: 36px;
   background: transparent;
   color: var(--muted);
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
-  padding: 4px 8px;
+  padding: 4px 12px;
 }
-.tool-header .tool-switch button[aria-pressed='true'],
-.tool-header .tool-switch a[aria-current='page'] {
-  background: var(--accent);
-  color: white;
+.tool-header .tool-switch :is(button, a):hover {
+  color: var(--accent);
 }
-
+.tool-header .tool-switch :is([aria-pressed='true'], [aria-current='page']) {
+  background: var(--surface-soft);
+  color: var(--accent);
+  font-weight: 650;
+}
 @media (max-width: 700px) {
   .tool-header > span {
     display: none;
   }
   .tool-header {
-    flex-wrap: wrap;
+    gap: 8px;
+    padding-bottom: 8px;
+  }
+  .tool-header .tool-switch {
+    gap: 2px;
+  }
+  .tool-header .tool-switch :is(button, a) {
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 480px) {
+  .tool-header:has(.tool-switch) .back-button {
+    flex: 0 0 36px;
+    font-size: 20px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+  .tool-header .back-button span {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .tool-header .tool-switch :is(button, a) {
+    padding-inline: 4px;
+    font-size: 12px;
   }
 }

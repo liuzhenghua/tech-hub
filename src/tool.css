@@ -13,7 +13,7 @@
   min-height: 0;
   flex: none;
   max-width: 1440px;
-  padding: 16px 24px;
+  padding: 12px 24px;
   gap: 12px;
 }
 .tool-workspace,
@@ -28,7 +28,7 @@
   flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px;
+  gap: 12px;
   min-height: 180px;
   height: 0;
 }
@@ -41,6 +41,11 @@
   overflow: hidden;
   min-width: 0;
   min-height: 0;
+}
+@media screen {
+  html:has(.preview-expanded, .utility-diff-fullscreen) {
+    overflow: hidden;
+  }
 }
 .tool-page .editor.preview-expanded {
   position: fixed;
@@ -58,10 +63,38 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 10px 14px;
+  padding: 8px 14px;
+  min-height: 52px;
   border-bottom: 1px solid var(--line);
   font-size: 13px;
   flex-shrink: 0;
+}
+.tool-page .editors .editor-head > label {
+  font-weight: 600;
+  font-size: 14px;
+}
+.tool-page #count {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.tool-page .editors .editor:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px #08795d14;
+}
+.tool-page #input-error {
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 13px;
+  color: #a12f25;
+  background: #fff3ef;
+  overflow-wrap: anywhere;
+  max-height: 35%;
+  overflow-y: auto;
+}
+.tool-page #input-error:empty {
+  display: none;
 }
 .tool-page[data-tool='digest'] .editors {
   grid-template-columns: minmax(0, 1fr);
@@ -96,27 +129,37 @@
 }
 .tool-page button,
 .tool-page select {
-  font-size: 12px;
-  min-height: 32px;
-  padding: 5px 10px;
+  font-size: 13px;
+  min-height: 34px;
+  padding: 5px 11px;
 }
 .tool-page .editor-head button {
   background: transparent;
   color: var(--muted);
   border-color: var(--line);
 }
+.tool-page .editors .editor-head button {
+  border-color: transparent;
+}
+.tool-page .editors #json-controls {
+  display: flex;
+  gap: 4px;
+}
+.tool-page .editors .editor-controls button:not(.editor-icon) {
+  padding-inline: 8px;
+}
 .tool-page .editor-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
+  width: 34px;
   padding: 6px;
   flex-shrink: 0;
 }
 .tool-page .editor-icon[aria-pressed='true']:not(.fullscreen-icon) {
   color: var(--accent);
-  background: var(--accent-soft, var(--surface));
-  border-color: var(--accent);
+  background: var(--surface-soft);
+  border-color: transparent;
 }
 .tool-page .fullscreen-icon .fullscreen-exit,
 .tool-page .fullscreen-icon[aria-pressed='true'] .fullscreen-enter {
@@ -136,9 +179,12 @@
   background: transparent;
   color: var(--ink);
   font:
-    13px/1.8 ui-monospace,
+    14px/1.7 ui-monospace,
     SFMono-Regular,
     monospace;
+}
+.tool-page .editors .editor:not(.preview-expanded) textarea:focus-visible {
+  outline: none;
 }
 .tool-page textarea:focus-visible {
   outline: 2px solid var(--accent);
@@ -155,9 +201,9 @@
 }
 .tool-page .bottom-toolbar {
   justify-content: space-between;
-  padding: 10px 14px;
+  padding: 9px 12px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: var(--radius);
   background: var(--surface);
 }
 .tool-page .toolbar {
@@ -170,19 +216,39 @@
   gap: 4px;
   padding: 3px;
   border-radius: 8px;
-  background: var(--surface-soft);
+  background: #f0f3f2;
 }
 .tool-page .option-tabs button {
   border: 0;
   background: transparent;
   color: var(--muted);
-  padding: 6px 12px;
+  padding: 4px 12px;
 }
 .tool-page .option-tabs button[aria-pressed='true'] {
   background: var(--surface);
   color: var(--accent);
   box-shadow: 0 1px 3px #243b281a;
   font-weight: 600;
+}
+.tool-page #actions button + button {
+  color: var(--accent);
+  background: var(--surface);
+  border-color: #c5dcd3;
+}
+@media (hover: hover) {
+  .tool-page .editor-head button:enabled:hover,
+  .tool-page #actions button + button:enabled:hover,
+  .tool-page .option-tabs button[aria-pressed='false']:hover {
+    color: var(--accent);
+    background: var(--surface-soft);
+  }
+  .tool-page #actions button:first-child:enabled:hover {
+    background: #066149;
+  }
+  .tool-page .editor-head #clear:enabled:hover {
+    color: #a12f25;
+    background: #fff3ef;
+  }
 }
 .tool-page #hint {
   color: var(--muted);
@@ -251,7 +317,7 @@
   overflow: auto;
   padding: 16px;
   font:
-    13px/1.8 ui-monospace,
+    14px/1.7 ui-monospace,
     monospace;
 }
 .tool-page .json-tree.no-wrap {
@@ -365,25 +431,43 @@
 .markdown-body svg {
   max-width: 100%;
 }
-@media (max-width: 700px) {
+@media screen and (max-width: 700px) {
   .tool-page main {
     height: auto;
     min-height: 100dvh;
-    padding: 12px;
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  .tool-workspace,
+  .tool-workspace-panel {
+    gap: 10px;
   }
   .tool-page .editors {
     flex: none;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
     height: auto;
   }
-  .tool-page .editor {
-    min-height: 300px;
+  .tool-page .editors > .editor:not(.preview-expanded) {
+    height: clamp(224px, 34dvh, 380px);
+  }
+  .tool-page .editors .editor-head {
+    padding: 6px 10px;
+    min-height: 48px;
+    gap: 4px;
+  }
+  .tool-page .editors .editor-controls {
+    gap: 2px;
+  }
+  .tool-page .editors textarea,
+  .tool-page .json-tree {
+    padding: 12px;
   }
   .tool-page[data-tool='digest'] .editors {
     grid-template-rows: auto auto;
   }
   .tool-page[data-tool='digest'] .editor:last-child {
-    min-height: 160px;
+    height: 160px;
   }
 }
 
@@ -412,12 +496,11 @@
   display: inline-block;
   margin: 4px 8px 6px 0;
 }
-.tool-page .editor-head {
-  min-height: 54px;
-}
 @media (max-width: 700px) {
   .tool-page .bottom-toolbar {
     align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
   }
   .tool-page .toolbar,
   .tool-page .actions {
@@ -425,6 +508,23 @@
   }
   .tool-page .actions {
     gap: 8px;
+  }
+  .tool-page #actions button {
+    flex: 1 0 auto;
+    min-height: 36px;
+  }
+  .tool-page .toolbar:has(.editor-draft-selector) {
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .tool-page .option-tabs button {
+    padding-inline: 8px;
+  }
+  .tool-page[data-tool='encoding'] .toolbar .option-tabs {
+    flex: 1;
+  }
+  .tool-page[data-tool='encoding'] .option-tabs button {
+    flex: 1;
   }
   .tool-page .editor-controls {
     justify-content: flex-end;
@@ -437,10 +537,32 @@
   }
 }
 
+@media (max-width: 375px) {
+  .tool-page .bottom-toolbar {
+    padding-inline: 8px;
+  }
+  .tool-page .option-tabs button,
+  .tool-page .editors .editor-controls button:not(.editor-icon) {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+}
+
 /* File tools use the same workspace shell as the text editors. */
 .tool-page .pdf-workspace {
   flex: 1;
   min-height: 300px;
+}
+#pdf-name {
+  min-width: 0;
+  flex: 1 1 100px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#pdf-progress {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 .pdf-content {
   flex: 1;
@@ -515,6 +637,7 @@
 }
 .pdf-page-card input {
   position: absolute;
+  z-index: 1;
   top: 10px;
   left: 10px;
   width: 17px;
@@ -530,6 +653,7 @@
 }
 .pdf-actions {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
@@ -595,9 +719,40 @@
   padding: 5px 8px;
   font-size: 12px;
 }
+@media (max-width: 700px) {
+  .tool-page[data-tool='pdf'] main {
+    height: 100dvh;
+  }
+  .tool-page .pdf-workspace {
+    min-height: 400px;
+  }
+}
 @media (max-width: 600px) {
-  #mode-hint {
+  #mode-hint,
+  .pdf-actions label[for='export-dpi'] {
     display: none;
+  }
+  .pdf-pages {
+    grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
+    gap: 10px;
+  }
+  .pdf-page-card {
+    padding: 8px;
+  }
+  .pdf-page-card img {
+    height: 148px;
+  }
+  .pdf-actions {
+    gap: 8px;
+    padding: 10px;
+  }
+  .pdf-actions select {
+    margin-left: auto;
+    padding-inline: 6px;
+  }
+  .pdf-actions button {
+    flex: 1 0 100%;
+    min-height: 38px;
   }
   .pdf-content {
     padding: 12px;
@@ -626,9 +781,6 @@
   background: transparent;
   color: var(--ink);
   font-size: 12px;
-}
-.pdf-page-card input {
-  z-index: 1;
 }
 .pdf-preview {
   width: min(1100px, 96vw);

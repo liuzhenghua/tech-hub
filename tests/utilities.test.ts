@@ -87,7 +87,11 @@ test('JSON comparison ignores object order but preserves array order and rejects
   );
   assert.notEqual(normalizeJSON('[1,2]'), normalizeJSON('[2,1]'));
   assert.match(normalizeJSON('{"__proto__":{"x":1}}'), /__proto__/);
-  assert.throws(() => normalizeJSON('{bad}'));
+  assert.throws(() => normalizeJSON('{bad}', '原文'), /原文的 JSON 格式有误/);
+  assert.throws(
+    () => normalizeJSON('{\nxyz}', '修改后内容'),
+    /修改后内容.*第 2 行/,
+  );
   assert.throws(() => normalizeJSON('{"id":9007199254740993}'), /安全整数/);
   assert.throws(() => normalizeJSON('{"id":1e400}'), /安全整数/);
   assert.match(normalizeJSON('{"id":"9007199254740993"}'), /9007199254740993/);

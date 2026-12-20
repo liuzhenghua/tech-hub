@@ -1,3 +1,5 @@
+import { parseJSONInput } from '../shared/json-input';
+
 export function repairJSONStrings(text: string) {
   const controls: Record<string, string> = {
     '\n': '\\n',
@@ -66,7 +68,9 @@ export function formatJSON(
   indent: string,
 ): string {
   return JSON.stringify(
-    JSON.parse(action === 'repair' ? repairJSONStrings(value) : value),
+    action === 'repair'
+      ? parseJSONInput(repairJSONStrings(value), '修复后内容')
+      : parseJSONInput(value, '原文'),
     null,
     action === 'minify' ? undefined : indent === 'tab' ? '\t' : Number(indent),
   );

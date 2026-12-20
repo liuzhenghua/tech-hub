@@ -29,28 +29,40 @@
     ></button>
   </div>
 </div>
+<div class="utility-diff-statusbar">
+  <span id="diff-summary" class="utility-meta"></span>
+  <span
+    id="utility-status"
+    class="utility-status"
+    role="status"
+    aria-live="polite"
+  ></span>
+  <span
+    class="utility-diff-help"
+    tabindex="0"
+    aria-label="对比说明"
+    title="点击查看差异显示对比，点击编辑内容继续修改。JSON 模式排序对象属性，保留数组顺序；行号对应格式化后的内容。"
+    >对比说明 ⓘ</span
+  >
+</div>
 <section class="editor utility-diff-workbench">
   <div class="utility-columns utility-diff-headings">
-    <section class="editor">
-      <div class="editor-head">
-        <label for="diff-left">原文</label>
-        <div class="editor-controls">
-          <button id="copy-left" type="button" data-copy="diff-left">
-            复制原文
-          </button>
-        </div>
+    <div class="editor-head">
+      <label for="diff-left">原文</label>
+      <div class="editor-controls">
+        <button id="copy-left" type="button" data-copy="diff-left">
+          复制原文
+        </button>
       </div>
-    </section>
-    <section class="editor">
-      <div class="editor-head">
-        <label for="diff-right">修改后</label>
-        <div class="editor-controls">
-          <button id="copy-right" type="button" data-copy="diff-right">
-            复制修改后
-          </button>
-        </div>
+    </div>
+    <div class="editor-head">
+      <label for="diff-right">修改后</label>
+      <div class="editor-controls">
+        <button id="copy-right" type="button" data-copy="diff-right">
+          复制修改后
+        </button>
       </div>
-    </section>
+    </div>
   </div>
   <div id="diff-inputs" class="utility-columns utility-diff-inputs">
     <textarea
@@ -74,19 +86,3 @@
     hidden
   ></div>
 </section>
-<div class="utility-diff-statusbar">
-  <span id="diff-summary" class="utility-meta"></span>
-  <span
-    id="utility-status"
-    class="utility-status"
-    role="status"
-    aria-live="polite"
-  ></span>
-  <span
-    class="utility-diff-help"
-    tabindex="0"
-    aria-label="对比说明"
-    title="点击查看差异显示对比，点击编辑内容继续修改。JSON 模式排序对象属性，保留数组顺序；行号对应格式化后的内容。"
-    >对比说明 ⓘ</span
-  >
-</div>

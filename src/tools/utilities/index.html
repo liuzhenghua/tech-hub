@@ -12,11 +12,20 @@
   <body class="tool-page utility-page">
     <main>
       <header class="tool-header">
-        <a class="back-button" href="../../#/tools">← 全部工具</a>
+        <a
+          class="back-button"
+          href="../../#/tools"
+          aria-label="返回全部工具"
+          title="返回全部工具"
+          >←<span>全部工具</span></a
+        >
         <h1 class="tool-switch" aria-label="工具切换">
           <button type="button" data-mode="timestamp">时间戳转换</button
-          ><button type="button" data-mode="diff">文本 / JSON 对比</button
-          ><button type="button" data-mode="regex">正则表达式测试</button>
+          ><button type="button" data-mode="diff">
+            文本<span> / JSON </span>对比</button
+          ><button type="button" data-mode="regex">
+            正则<span>表达式</span>测试
+          </button>
         </h1>
         <span>浏览器本地处理</span>
       </header>

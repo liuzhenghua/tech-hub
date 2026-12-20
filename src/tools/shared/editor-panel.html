@@ -152,8 +152,10 @@
         </button>
       </div>
     </div>
+    <p id="input-error" role="alert"></p>
     <textarea
       id="input"
+      aria-errormessage="input-error"
       wrap="soft"
       spellcheck="false"
       placeholder="粘贴 JSON 后自动格式化，也可手动压缩或修复…"

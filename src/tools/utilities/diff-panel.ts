@@ -13,6 +13,7 @@ import {
 import { mountOptionTabs } from '../shared/option-tabs';
 import { readDiffDraft, writeDiffDraft } from './diff-storage';
 import { mountDiffLayout } from './diff-layout';
+const idleHint = '输入两侧内容后，点击“查看差异”。';
 export function mountDiff(root: HTMLElement): () => void {
   root.innerHTML = markup;
   decorateCopyButtons(root);
@@ -40,7 +41,7 @@ export function mountDiff(root: HTMLElement): () => void {
     'click',
     () => {
       setEditing(!editing);
-      if (!editing) run();
+      if (!editing) analysis.runNow();
       else left.focus();
     },
     { signal: events.signal },
@@ -68,44 +69,47 @@ export function mountDiff(root: HTMLElement): () => void {
     signal: events.signal,
   });
   updateWrap();
-  const task = createAnalysisTask<DiffLine[]>(
-    (lines) => {
-      if (!root.isConnected) return;
-      const added = lines.filter((line) => line.kind === 'add').length;
-      const removed = lines.filter((line) => line.kind === 'remove').length;
-      element(root, 'diff-summary').textContent =
-        `+ ${added} 行新增 · − ${removed} 行删除`;
-      status.textContent = '';
-      toast.show(added || removed ? '对比完成' : '内容相同');
-      renderDiff(
-        result,
-        lines,
-        selected('diff-view') === 'unified',
-        checked('diff-hide'),
-        checked('diff-wrap'),
-      );
-      result.removeAttribute('aria-busy');
-    },
-    (message) => {
-      status.textContent = '';
-      toast.show(message);
-      result.removeAttribute('aria-busy');
-    },
-  );
+  function showError(message: string) {
+    status.textContent = message;
+    status.classList.add('error');
+    result.dataset.emptyMessage = '对比失败，请点击“编辑内容”检查输入。';
+    result.removeAttribute('aria-busy');
+  }
+  const task = createAnalysisTask<DiffLine[]>((lines) => {
+    if (!root.isConnected) return;
+    const added = lines.filter((line) => line.kind === 'add').length;
+    const removed = lines.filter((line) => line.kind === 'remove').length;
+    element(root, 'diff-summary').textContent =
+      added || removed ? `+ ${added} 行新增 · − ${removed} 行删除` : '内容相同';
+    status.textContent = '';
+    renderDiff(
+      result,
+      lines,
+      selected('diff-view') === 'unified',
+      checked('diff-hide'),
+      checked('diff-wrap'),
+    );
+    result.removeAttribute('aria-busy');
+  }, showError);
   function clearResult() {
     updateWrap();
     updateCopyButtons(root);
     task.cancel();
     result.replaceChildren();
-    result.dataset.emptyMessage = '在上方输入内容，差异会显示在这里';
+    result.dataset.emptyMessage = '正在对比…';
     result.removeAttribute('aria-busy');
     element(root, 'diff-summary').textContent = '';
+    status.classList.remove('error');
     status.textContent = '等待对比…';
   }
   function run() {
+    if (!left.value && !right.value) {
+      result.dataset.emptyMessage = '两侧内容均为空。';
+      status.textContent = editing ? idleHint : '';
+      return;
+    }
     if (left.value.length + right.value.length > 1_000_000) {
-      status.textContent = '';
-      toast.show('输入过大，请将总长度控制在 100 万字符以内。');
+      showError('输入过大，请将总长度控制在 100 万字符以内。');
       return;
     }
     status.textContent = '正在对比…';
@@ -117,13 +121,12 @@ export function mountDiff(root: HTMLElement): () => void {
       json: selected('diff-mode') === 'json',
     });
   }
-  const disposeInputs = reactiveInputs(root, run, clearResult);
+  const analysis = reactiveInputs(root, run, clearResult);
   element(root, 'diff-swap').addEventListener(
     'click',
     () => {
       [left.value, right.value] = [right.value, left.value];
-      clearResult();
-      run();
+      analysis.runNow();
       saveDraft();
     },
     { signal: events.signal },
@@ -134,8 +137,8 @@ export function mountDiff(root: HTMLElement): () => void {
       left.value = '';
       right.value = '';
       setEditing(true);
-      clearResult();
-      status.textContent = '';
+      analysis.reset();
+      status.textContent = idleHint;
       toast.show('已清空');
       saveDraft();
     },
@@ -151,7 +154,7 @@ export function mountDiff(root: HTMLElement): () => void {
     });
   }
   setEditing(true);
-  status.textContent = '输入两侧内容后，点击“查看差异”。';
+  status.textContent = idleHint;
   const draft = readDiffDraft();
   if (draft) {
     left.value = draft.left;
@@ -171,7 +174,7 @@ export function mountDiff(root: HTMLElement): () => void {
   return () => {
     disposeLayout();
     disposeTabs.forEach((dispose) => dispose());
-    disposeInputs();
+    analysis.dispose();
     events.abort();
     toast.dispose();
   };

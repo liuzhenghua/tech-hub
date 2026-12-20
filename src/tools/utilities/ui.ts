@@ -46,19 +46,28 @@ export function reactiveInputs(
   root: HTMLElement,
   run: () => void,
   cancel: () => void,
-): () => void {
+) {
   const events = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
-  function schedule() {
-    cancel();
+  function reset() {
     clearTimeout(timer);
+    cancel();
+  }
+  function schedule() {
+    reset();
     timer = setTimeout(run, 180);
   }
   root.addEventListener('input', schedule, { signal: events.signal });
   root.addEventListener('change', schedule, { signal: events.signal });
-  return () => {
-    events.abort();
-    clearTimeout(timer);
-    cancel();
+  return {
+    reset,
+    runNow() {
+      reset();
+      run();
+    },
+    dispose() {
+      events.abort();
+      reset();
+    },
   };
 }

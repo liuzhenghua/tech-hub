@@ -9,58 +9,13 @@ import { createToast } from '../toast';
 import { setPageMetadata } from '../page-metadata';
 
 import template from './documents-page.html?raw';
+import { mountCategoryMenu } from '../components/catalog-categories';
 import { mountCatalogSearch } from '../components/catalog-search';
 import { mountViewSwitcher } from '../components/catalog-views';
 import './unlock.css';
 import './document-catalog.css';
 import './document-reader.css';
 import type { PageServices } from './types';
-
-function mountCategoryMenu(layout: HTMLElement, signal: AbortSignal) {
-  const toggle = layout.querySelector<HTMLButtonElement>('#category-toggle')!;
-  const sidebar = layout.querySelector<HTMLElement>('.library-sidebar')!;
-  const options = layout.querySelector('#categories')!;
-  const expanded = () => toggle.getAttribute('aria-expanded') === 'true';
-  function close() {
-    toggle.setAttribute('aria-expanded', 'false');
-  }
-  function dismiss(event: Event) {
-    if (expanded() && !sidebar.contains(event.target as Node)) close();
-  }
-  toggle.addEventListener(
-    'click',
-    () => {
-      toggle.setAttribute('aria-expanded', String(!expanded()));
-    },
-    { signal },
-  );
-  options.addEventListener(
-    'click',
-    (event) => {
-      if (!(event.target as Element).closest('button')) return;
-      if (expanded()) {
-        close();
-        toggle.focus({ preventScroll: true });
-      }
-      const offset = parseFloat(getComputedStyle(layout).scrollMarginTop);
-      if (layout.getBoundingClientRect().top < offset)
-        layout.scrollIntoView({ block: 'start' });
-    },
-    { signal },
-  );
-  sidebar.addEventListener(
-    'keydown',
-    (event) => {
-      if (event.key === 'Escape' && expanded()) {
-        close();
-        toggle.focus();
-      }
-    },
-    { signal },
-  );
-  document.addEventListener('pointerdown', dismiss, { signal });
-  document.addEventListener('focusin', dismiss, { signal });
-}
 
 export function mountPage(
   root: HTMLElement,
@@ -97,7 +52,13 @@ export function mountPage(
     () => bundleExport.cancel(),
   );
   const events = new AbortController();
-  mountCategoryMenu(root.querySelector('.library-layout')!, events.signal);
+  const layout = root.querySelector<HTMLElement>('.library-layout')!;
+  const categories = element('categories');
+  const menu = mountCategoryMenu(categories, events.signal, () => {
+    const offset = parseFloat(getComputedStyle(layout).scrollMarginTop);
+    if (layout.getBoundingClientRect().top < offset)
+      layout.scrollIntoView({ block: 'start' });
+  });
   const search = mountCatalogSearch(root.querySelector('.catalog-search')!, {
     id: 'search',
     label: '搜索文档',
@@ -114,11 +75,10 @@ export function mountPage(
   );
   const catalog = createCatalog(
     {
-      categories: element('categories'),
+      categories,
+      ...menu,
       files: element('files'),
       search: search.input,
-      categoryName: element('category-name'),
-      categoryCount: element('category-count'),
       order: element('order-label'),
       total: element('total'),
     },

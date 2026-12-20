@@ -1,4 +1,5 @@
-import { catalogIcon, documentCard } from './catalog-card';
+import { catalogIcon } from '../components/catalog-icon';
+import { documentCard } from './catalog-card';
 import type { DocumentSession } from './session';
 import type { DocumentGroup } from './groups';
 import { matchingGroupDocuments } from './groups';
@@ -10,6 +11,7 @@ export interface CatalogElements {
   categories: HTMLElement;
   categoryName: HTMLElement;
   categoryCount: HTMLElement;
+  focusCategory: () => void;
   order: HTMLElement;
   search: HTMLInputElement;
   files: HTMLElement;
@@ -75,7 +77,7 @@ export function createCatalog(
         category = '';
         elements.search.value = '';
         filter();
-        elements.search.focus();
+        elements.focusCategory();
       };
       empty.append(reset);
     }
