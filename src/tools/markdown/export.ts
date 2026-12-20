@@ -29,9 +29,22 @@ function addOutline(content: HTMLElement) {
 function exportHtml(preview: HTMLElement, title: string) {
   const content = preview.cloneNode(true) as HTMLElement;
   content
-    .querySelectorAll('.diagram-toolbar, .copy-code, .wrap-code')
+    .querySelectorAll(
+      '.diagram-toolbar, .diagram-source, .copy-code, .wrap-code',
+    )
     .forEach((node) => node.remove());
+  content
+    .querySelectorAll('.diagram-frame [data-source]')
+    .forEach((diagram) => {
+      diagram.removeAttribute('data-source');
+    });
   content.querySelectorAll('img').forEach((image) => {
+    // Only D2 images generated locally can travel with this offline preview.
+    if (
+      image.matches('.diagram-frame > .diagram-rendered > .d2-diagram') &&
+      image.getAttribute('src')?.startsWith('data:image/svg+xml;base64,')
+    )
+      return;
     image.replaceWith(
       document.createTextNode(
         image.alt ? `[图片未收录：${image.alt}]` : '[图片未收录]',

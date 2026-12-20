@@ -10,10 +10,11 @@ import { parseFrontMatter } from './front-matter';
 import type { DocumentSession } from './session';
 import { documentLoading } from '../components/document-loading';
 import { prepareDocumentImages } from './images';
+import { mountReaderOutline } from './reader-outline';
+
 export interface ReaderElements {
   body: HTMLElement;
-  path: HTMLElement;
-  outline: HTMLElement;
+  outline: HTMLDetailsElement;
 }
 export function createReader(
   elements: ReaderElements,
@@ -29,6 +30,57 @@ export function createReader(
     '#copy-markdown,#copy-path,#export-markdown,#export-html,#export-bundle,#export-pdf',
   );
   let images: ReturnType<typeof prepareDocumentImages> | undefined;
+  let unmountOutline: ReturnType<typeof mountReaderOutline>;
+
+  function assignHeadingIds() {
+    const ids = new Map<string, number>();
+    for (const heading of elements.body.querySelectorAll<HTMLElement>(
+      'h1,h2,h3,h4,h5,h6',
+    )) {
+      const base = heading.textContent
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}_\-\s]/gu, '')
+        .replace(/ /g, '-');
+      const n = ids.get(base) || 0;
+      ids.set(base, n + 1);
+      heading.id = base + (n ? `-${n}` : '');
+    }
+  }
+
+  function prepareLinks(fragment: DocumentFragment, path: string) {
+    for (const node of fragment.querySelectorAll<HTMLAnchorElement>(
+      'a[href]',
+    )) {
+      const href = node.getAttribute('href')!;
+      if (/^https?:\/\//i.test(href)) {
+        node.target = '_blank';
+        node.rel = 'noopener noreferrer';
+      } else if (href.startsWith('#')) {
+        node.onclick = (event) => {
+          event.preventDefault();
+          elements.body
+            .querySelector(
+              `[id="${CSS.escape(decodeURIComponent(href.slice(1)))}"]`,
+            )
+            ?.scrollIntoView();
+        };
+      } else if (!/^[a-z][a-z\d+.-]*:/i.test(href) && !href.startsWith('//')) {
+        node.href = '#';
+        node.onclick = (event) => {
+          event.preventDefault();
+          const [relative, hash = ''] = href.split('#');
+          const resolved = resolvePath(path, decodeURIComponent(relative));
+          if (isDocumentPath(resolved, session.config.docsDir ?? 'docs'))
+            open(resolved, hash);
+          else
+            status(
+              '链接位于文档目录外或不是 Markdown 文件，请在 GitHub 查看。',
+            );
+        };
+      } else node.removeAttribute('href');
+    }
+  }
+
   function clear() {
     loaded = null;
     onClear();
@@ -38,11 +90,10 @@ export function createReader(
     generation++;
     images?.dispose();
     images = undefined;
+    unmountOutline?.();
+    unmountOutline = undefined;
     elements.body.replaceChildren();
     elements.body.removeAttribute('aria-busy');
-    elements.path.textContent = '';
-    elements.outline.replaceChildren();
-    elements.outline.hidden = true;
   }
   async function show(path: string, anchor = '') {
     clear();
@@ -51,13 +102,11 @@ export function createReader(
     const id = generation;
     status('');
     const loading = documentLoading('reader');
-    elements.path.textContent = path;
     elements.body.setAttribute('aria-busy', 'true');
     elements.body.append(loading);
     try {
       const markdown = await session.read(path);
       if (id !== generation) return;
-      elements.path.textContent = path;
       const metadata = parseFrontMatter(markdown);
       const fragment = markdownFragment(metadata.body);
       images = prepareDocumentImages(
@@ -66,40 +115,7 @@ export function createReader(
         () => session.source,
         () => id === generation,
       );
-      for (const node of fragment.querySelectorAll<HTMLAnchorElement>(
-        'a[href]',
-      )) {
-        const href = node.getAttribute('href')!;
-        if (/^https?:\/\//i.test(href)) {
-          node.target = '_blank';
-          node.rel = 'noopener noreferrer';
-        } else if (href.startsWith('#')) {
-          node.onclick = (event) => {
-            event.preventDefault();
-            elements.body
-              .querySelector(
-                `[id="${CSS.escape(decodeURIComponent(href.slice(1)))}"]`,
-              )
-              ?.scrollIntoView();
-          };
-        } else if (
-          !/^[a-z][a-z\d+.-]*:/i.test(href) &&
-          !href.startsWith('//')
-        ) {
-          node.href = '#';
-          node.onclick = (event) => {
-            event.preventDefault();
-            const [relative, hash = ''] = href.split('#');
-            const resolved = resolvePath(path, decodeURIComponent(relative));
-            if (isDocumentPath(resolved, session.config.docsDir ?? 'docs'))
-              open(resolved, hash);
-            else
-              status(
-                '链接位于文档目录外或不是 Markdown 文件，请在 GitHub 查看。',
-              );
-          };
-        } else node.removeAttribute('href');
-      }
+      prepareLinks(fragment, path);
       elements.body.replaceChildren(fragment);
       onTitle(
         metadata.title ||
@@ -108,33 +124,8 @@ export function createReader(
       );
       const imageLoading = images.load();
       enhanceCodeBlocks(elements.body, status);
-      const ids = new Map<string, number>();
-      for (const heading of elements.body.querySelectorAll<HTMLElement>(
-        'h1,h2,h3,h4,h5,h6',
-      )) {
-        const base = heading.textContent
-          .toLowerCase()
-          .replace(/[^\p{L}\p{N}_\-\s]/gu, '')
-          .replace(/ /g, '-');
-        const n = ids.get(base) || 0;
-        ids.set(base, n + 1);
-        heading.id = base + (n ? `-${n}` : '');
-      }
-      const headings = elements.body.querySelectorAll<HTMLElement>('h2,h3');
-      elements.outline.hidden = !headings.length;
-      if (headings.length) {
-        const label = document.createElement('strong');
-        label.textContent = '本页目录';
-        elements.outline.append(label);
-        for (const heading of headings) {
-          const button = document.createElement('button');
-          button.textContent = heading.textContent;
-          button.className = 'outline-entry';
-          if (heading.tagName === 'H3') button.classList.add('outline-child');
-          button.onclick = () => heading.scrollIntoView({ block: 'start' });
-          elements.outline.append(button);
-        }
-      }
+      assignHeadingIds();
+      unmountOutline = mountReaderOutline(elements.outline, elements.body);
       session.record(path, markdown, extractPreview(markdown));
       await renderDiagrams(elements.body, status, () => id === generation);
       await imageLoading;

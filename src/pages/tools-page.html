@@ -1,38 +1,45 @@
-<section id="tools-page" class="tool-section">
-  <div class="section-title catalog-summary">
-    <span id="tool-results" role="status" aria-live="polite"></span>
+<section id="tools-page">
+  <div class="catalog-finder">
+    <div class="catalog-search" role="search"></div>
+    <div class="catalog-summary">
+      <span id="tool-results" role="status" aria-live="polite"></span>
+      <span>按使用次数排序</span>
+    </div>
   </div>
-  <div class="catalog-toolbar">
+  <div class="tool-toolbar">
     <div
       id="tool-categories"
       class="tool-categories"
       role="group"
       aria-label="工具分类"
     ></div>
-    <input
-      id="tool-search"
-      type="search"
-      aria-label="搜索工具"
-      placeholder="搜索工具、用途或算法…"
-    />
+    <div class="catalog-views" role="group" aria-label="显示方式"></div>
   </div>
+  <template id="tool-meta">
+    <span class="tool-usage" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 20v-7m7 7V4m7 16V9" />
+      </svg>
+      <span></span>
+    </span>
+    <svg class="tool-arrow" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5 19 19 5M6 5h13v13" />
+    </svg>
+  </template>
   <div class="tools-grid">
     <a
       class="tool"
       data-tool-id="lan-transfer"
       data-category="text"
-      data-keywords="内网 局域网 文件 传输 收发 WebRTC P2P"
+      data-keywords="内网 局域网 文件 传输 收发 拖拽 粘贴 WebRTC P2P"
       href="tools/lan-transfer/"
     >
-      <div class="tool-top">
-        <span class="tool-icon" aria-hidden="true"
-          ><svg viewBox="0 0 24 24">
-            <path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4" /></svg
-        ></span>
-        <h3>内网文件传输</h3>
-      </div>
-      <p>输入短配对码连接，拖拽或粘贴文件，在内网点对点传输。</p>
-      <span class="tool-link">打开工具 ↗</span>
+      <span class="tool-icon" aria-hidden="true"
+        ><svg viewBox="0 0 24 24">
+          <path d="M4 8h16m-5-5 5 5-5 5M20 16H4m5-5-5 5 5 5" /></svg
+      ></span>
+      <h2>内网文件传输</h2>
+      <p>通过配对码连接设备，在内网点对点传输文件。</p>
     </a>
     <a
       class="tool"
@@ -40,205 +47,189 @@
       data-category="text"
       data-keywords="json format 格式化 压缩 修复"
       href="tools/json/"
-      ><div class="tool-top">
-        <span class="tool-icon" aria-hidden="true"
-          ><svg viewBox="0 0 24 24">
-            <path d="M8 4H6v6l-2 2 2 2v6h2M16 4h2v6l2 2-2 2v6h-2" /></svg
-        ></span>
-        <h3>JSON 工具</h3>
-      </div>
-      <p>格式化、压缩和修复 JSON，支持可折叠树形查看。</p>
-      <span class="tool-link">打开工具 ↗</span></a
-    ><a
+    >
+      <span class="tool-icon" aria-hidden="true"
+        ><svg viewBox="0 0 24 24">
+          <path
+            d="M9 3H8a2 2 0 0 0-2 2v4a3 3 0 0 1-3 3 3 3 0 0 1 3 3v4a2 2 0 0 0 2 2h1M15 3h1a2 2 0 0 1 2 2v4a3 3 0 0 0 3 3 3 3 0 0 0-3 3v4a2 2 0 0 1-2 2h-1"
+          /></svg
+      ></span>
+      <h2>JSON 工具</h2>
+      <p>格式化、压缩和修复 JSON，支持折叠树形视图。</p>
+    </a>
+    <a
       class="tool"
       data-tool-id="strings"
       data-category="text"
       data-keywords="string escape 字符串 转义 引号"
       href="tools/json/#strings"
-      ><div class="tool-top">
-        <span class="tool-icon" aria-hidden="true"
-          ><svg viewBox="0 0 24 24">
-            <path d="m7 7-4 5 4 5m10-10 4 5-4 5M14 4l-4 16" /></svg
-        ></span>
-        <h3>字符串处理</h3>
-      </div>
-      <p>转义、反转义和单引号转双引号。</p>
-      <span class="tool-link">打开工具 ↗</span></a
-    ><a
+    >
+      <span class="tool-icon" aria-hidden="true"
+        ><svg viewBox="0 0 24 24">
+          <path d="m7 7-4 5 4 5m10-10 4 5-4 5M14 4l-4 16" /></svg
+      ></span>
+      <h2>字符串处理</h2>
+      <p>转义或反转义字符串，将单引号转换为双引号。</p>
+    </a>
+    <a
       class="tool"
       data-tool-id="clipboard"
       data-category="text"
       data-keywords="clipboard 剪贴板 类目 文本 暂存 复制"
       href="tools/json/#clipboard"
-      ><div class="tool-top">
-        <span class="tool-icon" aria-hidden="true">{{clipboardIcon}}</span>
-        <h3>剪贴板</h3>
-      </div>
+    >
+      <span class="tool-icon" aria-hidden="true">{{clipboardIcon}}</span>
+      <h2>剪贴板</h2>
       <p>按类目暂存常用文本，随时添加条目并一键复制。</p>
-      <span class="tool-link">打开工具 ↗</span></a
-    ><a
+    </a>
+    <a
       class="tool"
       data-tool-id="markdown"
       data-category="text"
       data-keywords="markdown mermaid md 文档 流程图 图表 预览"
       href="tools/markdown/"
-      ><div class="tool-top">
-        <span class="tool-icon" aria-hidden="true"
-          ><svg viewBox="0 0 24 24">
-            <rect x="3" y="5" width="18" height="14" rx="2" />
-            <path d="M6 15V9l3 3 3-3v6m3-3 2 3 2-3m-2-3v6" /></svg
-        ></span>
-        <h3>Markdown 预览</h3>
-      </div>
-      <p>实时预览 Markdown、Mermaid 与 D2，支持全屏阅读和复制。</p>
-      <span class="tool-link">打开工具 ↗</span></a
-    ><a
+    >
+      <span class="tool-icon" aria-hidden="true"
+        ><svg viewBox="0 0 24 24">
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <path d="M6 15V9l3 3 3-3v6m3-3 2 3 2-3m-2-3v6" /></svg
+      ></span>
+      <h2>Markdown 预览</h2>
+      <p>实时预览 Markdown、Mermaid 和 D2 图表，支持全屏和复制。</p>
+    </a>
+    <a
       class="tool"
       data-tool-id="jwt"
       data-category="security"
-      data-keywords="jwt token decode 令牌 签名 解析"
+      data-keywords="jwt token decode 令牌 时间 签名 解析"
       href="tools/jwt/"
-      ><div class="tool-top">
-        <span class="tool-icon" aria-hidden="true"
-          ><svg viewBox="0 0 24 24">
-            <path d="m12 3 8 4v5c0 5-8 9-8 9s-8-4-8-9V7l8-4Z" />
-            <path d="m8 12 3 3 5-6" /></svg
-        ></span>
-        <h3>JWT 解析</h3>
-      </div>
-      <p>解析 Header 和 Payload，查看时间与校验签名。</p>
-      <span class="tool-link">打开工具 ↗</span></a
-    ><a
+    >
+      <span class="tool-icon" aria-hidden="true"
+        ><svg viewBox="0 0 24 24">
+          <path d="m12 3 8 4v5c0 5-8 9-8 9s-8-4-8-9V7l8-4Z" />
+          <path d="m8 12 3 3 5-6" /></svg
+      ></span>
+      <h2>JWT 解析</h2>
+      <p>解析 Header 和 Payload，查看有效期并校验签名。</p>
+    </a>
+    <a
       class="tool"
       data-tool-id="encoding"
       data-category="security"
       data-keywords="encoding base64 hex url encode decode 编码 转换 十六进制 解码"
       href="tools/crypto/#encoding"
-      ><div class="tool-top">
-        <span class="tool-icon" aria-hidden="true"
-          ><svg viewBox="0 0 24 24">
-            <path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4" /></svg
-        ></span>
-        <h3>编码转换</h3>
-      </div>
+    >
+      <span class="tool-icon" aria-hidden="true"
+        ><svg viewBox="0 0 24 24">
+          <path d="M3 7h17l-4-4M21 17H4l4 4M3 11v2m5-2v2m5-2v2m5-2v2" /></svg
+      ></span>
+      <h2>编码转换</h2>
       <p>Base64、Hex、URL 编码与解码，支持 UTF-8 文本。</p>
-      <span class="tool-link">打开工具 ↗</span></a
-    ><a
+    </a>
+    <a
       class="tool"
       data-tool-id="digest"
       data-category="security"
       data-keywords="digest hash md5 sha sha256 sha512 hmac sm3 哈希 摘要 散列"
       href="tools/crypto/#digest"
-      ><div class="tool-top">
-        <span class="tool-icon" aria-hidden="true"
-          ><svg viewBox="0 0 24 24">
-            <path d="m9 3-3 18M18 3l-3 18M3 9h18M2 15h18" /></svg
-        ></span>
-        <h3>摘要工具</h3>
-      </div>
-      <p>MD5、SHA、SM3 与 HMAC 消息认证码。</p>
-      <span class="tool-link">打开工具 ↗</span></a
-    ><a
+    >
+      <span class="tool-icon" aria-hidden="true"
+        ><svg viewBox="0 0 24 24">
+          <path d="m9 3-3 18M18 3l-3 18M3 9h18M2 15h18" /></svg
+      ></span>
+      <h2>摘要工具</h2>
+      <p>计算 MD5、SHA、SM3 摘要和 HMAC 消息认证码。</p>
+    </a>
+    <a
       class="tool"
       data-tool-id="crypto"
       data-category="security"
       data-keywords="crypto encrypt decrypt aes rsa sm2 sm4 des 3des 加密 解密"
       href="tools/crypto/"
-      ><div class="tool-top">
-        <span class="tool-icon" aria-hidden="true"
-          ><svg viewBox="0 0 24 24">
-            <rect x="5" y="10" width="14" height="11" rx="2" />
-            <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" /></svg
-        ></span>
-        <h3>加解密工具</h3>
-      </div>
-      <p>AES、RSA、SM2、SM4、DES 与 3DES。</p>
-      <span class="tool-link">打开工具 ↗</span></a
     >
+      <span class="tool-icon" aria-hidden="true"
+        ><svg viewBox="0 0 24 24">
+          <rect x="5" y="10" width="14" height="11" rx="2" />
+          <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" /></svg
+      ></span>
+      <h2>加解密工具</h2>
+      <p>使用 AES、RSA、SM2、SM4、DES 或 3DES 加解密。</p>
+    </a>
     <a
       class="tool"
       data-tool-id="generator"
       data-category="security"
       data-keywords="generator uuid password rsa key 随机 生成器 密钥 密码 公钥 私钥"
       href="tools/crypto/#generator"
-      ><div class="tool-top">
-        <span class="tool-icon" aria-hidden="true"
-          ><svg viewBox="0 0 24 24">
-            <path
-              d="m4 20 12-12m-9 9 3 3M16 2v4m-2-2h4M20 10v4m-2-2h4M6 3v4M4 5h4"
-            /></svg
-        ></span>
-        <h3>生成器</h3>
-      </div>
-      <p>生成 UUID、随机密钥、安全密码和 RSA 密钥对。</p>
-      <span class="tool-link">打开工具 ↗</span></a
     >
+      <span class="tool-icon" aria-hidden="true"
+        ><svg viewBox="0 0 24 24">
+          <path
+            d="m4 20 12-12m-9 9 3 3M16 2v4m-2-2h4M20 10v4m-2-2h4M6 3v4M4 5h4"
+          /></svg
+      ></span>
+      <h2>生成器</h2>
+      <p>生成 UUID、随机密钥、安全密码和 RSA 密钥对。</p>
+    </a>
     <a
       class="tool"
       data-tool-id="pdf"
       data-category="media"
       data-keywords="pdf 图片 png 拆分 合并 导出"
       href="tools/pdf/"
-      ><div class="tool-top">
-        <span class="tool-icon" aria-hidden="true"
-          ><svg viewBox="0 0 24 24">
-            <path d="M6 3h8l4 4v14H6z" />
-            <path d="M14 3v5h5M8 13h8M8 17h8" /></svg
-        ></span>
-        <h3>PDF 工具</h3>
-      </div>
-      <p>将 PDF 页面导出为图片，或把多张图片合并为 PDF。</p>
-      <span class="tool-link">打开工具 ↗</span></a
     >
+      <span class="tool-icon" aria-hidden="true"
+        ><svg viewBox="0 0 24 24">
+          <path d="M6 3h8l4 4v14H6z" />
+          <path d="M14 3v5h5M8 13h8M8 17h8" /></svg
+      ></span>
+      <h2>PDF 工具</h2>
+      <p>将 PDF 页面导出为图片，或把多张图片合并为 PDF。</p>
+    </a>
     <a
       class="tool"
       data-tool-id="image-crop"
       data-category="media"
       data-keywords="crop 图片 裁剪 比例 尺寸 png jpeg webp"
       href="tools/image-crop/"
-      ><div class="tool-top">
-        <span class="tool-icon" aria-hidden="true"
-          ><svg viewBox="0 0 24 24">
-            <path d="M6 3v15h15M3 6h15v15M9 3v3m12 9h-3" /></svg
-        ></span>
-        <h3>图片裁剪</h3>
-      </div>
-      <p>拖拽裁剪、固定比例与像素微调，实时预览后下载。</p>
-      <span class="tool-link">打开工具 ↗</span></a
     >
+      <span class="tool-icon" aria-hidden="true"
+        ><svg viewBox="0 0 24 24">
+          <path d="M6 3v15h15M3 6h15v15M9 3v3m12 9h-3" /></svg
+      ></span>
+      <h2>图片裁剪</h2>
+      <p>拖拽裁剪、固定比例与像素微调，实时预览后下载。</p>
+    </a>
     <a
       class="tool"
       data-tool-id="image-compress"
       data-category="media"
       data-keywords="compress 图片 压缩 webp jpeg jpg 格式 转换 体积"
       href="tools/image-compress/"
-      ><div class="tool-top">
-        <span class="tool-icon" aria-hidden="true"
-          ><svg viewBox="0 0 24 24">
-            <rect x="3" y="3" width="18" height="18" rx="3" />
-            <path d="M7 7h4v4m-4-4 4 4m6 6h-4v-4m4 4-4-4" /></svg
-        ></span>
-        <h3>图片压缩</h3>
-      </div>
-      <p>本地转 WebP / JPEG，实时对比画质、体积与节省比例。</p>
-      <span class="tool-link">打开工具 ↗</span></a
     >
+      <span class="tool-icon" aria-hidden="true"
+        ><svg viewBox="0 0 24 24">
+          <rect x="3" y="3" width="18" height="18" rx="3" />
+          <path d="M7 7h4v4m-4-4 4 4m6 6h-4v-4m4 4-4-4" /></svg
+      ></span>
+      <h2>图片压缩</h2>
+      <p>本地转 WebP / JPEG，实时对比画质、体积与节省比例。</p>
+    </a>
     <a
       class="tool"
       data-tool-id="image-text"
       data-category="media"
-      data-keywords="图片 编辑 截图 改字 文字 text png"
+      data-keywords="图片 编辑 截图 改字 文字 缩放 平移 text png"
       href="tools/image-editor/"
     >
-      <div class="tool-top">
-        <span class="tool-icon" aria-hidden="true"
-          ><svg viewBox="0 0 24 24">
-            <path d="M4 5h16M12 5v14M8 19h8M4 5v3m16-3v3" /></svg
-        ></span>
-        <h3>图片编辑</h3>
-      </div>
-      <p>编辑图片，支持缩放和平移、清除内容、添加文字，以及复制或下载 PNG。</p>
-      <span class="tool-link">打开工具 ↗</span>
+      <span class="tool-icon" aria-hidden="true"
+        ><svg viewBox="0 0 24 24">
+          <path
+            d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M9 15l1-4 8-8a2.2 2.2 0 0 1 3 3l-8 8-4 1Zm7-10 3 3"
+          /></svg
+      ></span>
+      <h2>图片编辑</h2>
+      <p>清除图片内容或添加文字，复制或下载 PNG。</p>
     </a>
     <a
       class="tool"
@@ -246,53 +237,48 @@
       data-category="time"
       data-keywords="timestamp unix date time 时间戳 日期 秒 毫秒 UTC 时区"
       href="tools/utilities/#timestamp"
-      ><div class="tool-top">
-        <span class="tool-icon" aria-hidden="true"
-          ><svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 7v5l3 2" /></svg
-        ></span>
-        <h3>时间戳转换</h3>
-      </div>
-      <p>Unix 时间戳与日期互转，支持秒、毫秒及本地 / UTC 时区。</p>
-      <span class="tool-link">打开工具 ↗</span></a
     >
+      <span class="tool-icon" aria-hidden="true"
+        ><svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" /></svg
+      ></span>
+      <h2>时间戳转换</h2>
+      <p>Unix 时间戳与日期互转，支持秒、毫秒及本地 / UTC 时区。</p>
+    </a>
     <a
       class="tool"
       data-tool-id="diff"
       data-category="text"
       data-keywords="diff compare 文本 JSON 对比 差异 比较"
       href="tools/utilities/#diff"
-      ><div class="tool-top">
-        <span class="tool-icon" aria-hidden="true"
-          ><svg viewBox="0 0 24 24">
-            <path
-              d="M4 4h6v16H4zM14 4h6v16h-6M6 9h2m-2 4h2m8-4h2m-2 4h2"
-            /></svg
-        ></span>
-        <h3>文本 / JSON 对比</h3>
-      </div>
-      <p>并排或合并查看逐行差异，支持 JSON 属性排序与隐藏相同行。</p>
-      <span class="tool-link">打开工具 ↗</span></a
     >
+      <span class="tool-icon" aria-hidden="true"
+        ><svg viewBox="0 0 24 24">
+          <path d="M4 4h6v16H4zM14 4h6v16h-6M6 9h2m-2 4h2m8-4h2m-2 4h2" /></svg
+      ></span>
+      <h2>文本 / JSON 对比</h2>
+      <p>并排或合并查看逐行差异，支持 JSON 属性排序与隐藏相同行。</p>
+    </a>
     <a
       class="tool"
       data-tool-id="regex"
       data-category="text"
       data-keywords="regex regexp regular expression 正则 表达式 匹配 捕获组"
       href="tools/utilities/#regex"
-      ><div class="tool-top">
-        <span class="tool-icon" aria-hidden="true"
-          ><svg viewBox="0 0 24 24">
-            <path d="M5 5v14M3 12h4m5-5 7 10m0-10-7 10M11 12h9" /></svg
-        ></span>
-        <h3>正则表达式测试</h3>
-      </div>
-      <p>实时测试 JavaScript 正则，查看匹配高亮、位置与捕获组。</p>
-      <span class="tool-link">打开工具 ↗</span></a
     >
+      <span class="tool-icon" aria-hidden="true"
+        ><svg viewBox="0 0 24 24">
+          <path
+            d="M14 3v14M8 6.5l12 7m0-7-12 7M5.5 18.5a1 1 0 1 0-2 0 1 1 0 1 0 2 0"
+          /></svg
+      ></span>
+      <h2>正则表达式测试</h2>
+      <p>实时测试 JavaScript 正则，查看匹配高亮、位置与捕获组。</p>
+    </a>
   </div>
-  <p id="tool-empty" class="tool-empty" role="status" hidden>
-    没有匹配的工具，试试其他关键词。
-  </p>
+  <div id="tool-empty" hidden>
+    <p>没有匹配的工具，试试其他关键词或分类。</p>
+    <button type="button">清除筛选</button>
+  </div>
 </section>

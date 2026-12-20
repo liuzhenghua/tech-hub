@@ -14,9 +14,13 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 img, svg { max-width: 100%; height: auto; }
 .math-formula { font-size: 1.1em; }
 .math-formula:has(math[display="block"]) { display: block; overflow-x: auto; padding: 12px 0; }
-.document-image, .mermaid { display: block; }
-.mermaid { overflow-x: auto; text-align: center; }
-.mermaid svg { height: auto; }
+.document-image { display: block; }
+.diagram-frame { margin-block: 20px; break-inside: avoid; }
+.diagram-rendered > :is(svg, .d2-diagram) { display: block; margin-inline: auto; }
+@media screen {
+  .diagram-rendered { overflow-x: auto; scrollbar-width: thin; }
+  .diagram-rendered > :is(svg, .d2-diagram) { min-width: var(--diagram-min-width); }
+}
 table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 14px; }
 th, td { padding: 10px 14px; border: 1px solid #d9ded6; text-align: left; }
 th { background: #f1f3ef; }

@@ -1,53 +1,100 @@
 <section id="library">
-  <div class="section-title catalog-summary">
-    <span id="total">私有文档</span>
-  </div>
   <form id="unlock">
-    <div>
-      <h3>用你的口令，打开知识库。</h3>
-      <p>在当前浏览器解密访问凭证，直接读取私有仓库。</p>
-    </div>
-    <label for="secret">解密口令</label>
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.7"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <rect x="4" y="10" width="16" height="11" rx="2.5" />
+      <path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v3" />
+    </svg>
+    <h2>解锁私有文档</h2>
+    <p id="unlock-hint">浏览器在本机解密访问凭证，直接读取私有仓库。</p>
     <div class="unlock-row">
+      <label for="secret">解密口令</label>
       <input
         id="secret"
         type="password"
+        aria-describedby="unlock-hint"
         autocomplete="off"
         required
-        placeholder="输入云端访问口令"
-      /><button id="submit">解锁文档</button>
+        placeholder="请输入口令"
+      />
     </div>
-    <label class="remember"
-      ><input id="remember" type="checkbox" checked />在此设备记住口令</label
-    >
+    <label class="remember">
+      <input id="remember" type="checkbox" checked />在此设备记住口令
+    </label>
+    <button id="submit" type="submit">解锁文档</button>
   </form>
   <p id="status" role="status" aria-live="polite"></p>
   <div id="workspace" hidden>
     <div id="doc-catalog">
-      <div class="catalog-toolbar">
-        <div id="categories" aria-label="文档分类"></div>
-        <input
-          id="search"
-          type="search"
-          placeholder="搜索文档及子文档全文…"
-          aria-label="搜索文档"
-        />
+      <div class="library-layout">
+        <span id="total" role="status"></span>
+        <div class="catalog-search" role="search"></div>
+        <aside class="library-sidebar" aria-label="文档分类">
+          <h2>文档分类</h2>
+          <button
+            id="category-toggle"
+            type="button"
+            aria-controls="categories"
+            aria-expanded="false"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 5h18M6 12h12M9 19h6" />
+            </svg>
+            <span id="category-name">全部文档</span>
+            <span id="category-count" aria-live="polite"></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          <div id="categories" role="group" aria-label="文档分类"></div>
+        </aside>
+        <div class="document-order">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 5h10M4 12h7M4 19h4M18 5v14m-4-4 4 4 4-4" />
+          </svg>
+          <span id="order-label"></span>
+        </div>
+        <div class="catalog-views" role="group" aria-label="显示方式"></div>
+        <div id="files" class="document-grid" aria-label="文档列表"></div>
       </div>
-      <div id="files" class="document-grid" aria-label="文档列表"></div>
     </div>
     <div id="doc-detail" hidden>
       <div class="document-actions">
-        <button id="back-to-docs" class="back-button">← 返回文档</button>
-        <div id="doc-head"></div>
-        <details id="document-copy" class="document-copy">
-          <summary>复制 ▾</summary>
+        <button id="back-to-docs" class="back-button">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 12H4m7-7-7 7 7 7" />
+          </svg>
+          返回文档
+        </button>
+        <details id="document-copy">
+          <summary>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="8" y="8" width="13" height="13" rx="2" />
+              <path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2" />
+            </svg>
+            复制
+          </summary>
           <div class="export-options">
             <button id="copy-markdown" disabled>复制 Markdown</button>
             <button id="copy-path" disabled>复制路径</button>
           </div>
         </details>
-        <details id="document-export" class="document-export">
-          <summary>导出 ▾</summary>
+        <details id="document-export">
+          <summary>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"
+              />
+            </svg>
+            导出
+          </summary>
           <div class="export-options">
             <button id="export-markdown" disabled>当前文档（.md）</button>
             <button id="export-html" disabled>当前文档（离线 .html）</button>
@@ -73,15 +120,23 @@
         </div>
       </dialog>
       <div class="reading-layout">
+        <details id="outline" hidden>
+          <summary
+            aria-label="本页目录"
+            aria-describedby="outline-current"
+            title="本页目录"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5" />
+            </svg>
+            <span class="outline-label">本页目录</span>
+            <span class="outline-current" id="outline-current"></span>
+          </summary>
+          <nav class="page-outline" aria-label="本页目录"></nav>
+        </details>
         <article>
           <div id="document"></div>
         </article>
-        <aside
-          id="outline"
-          class="page-outline"
-          aria-label="本页目录"
-          hidden
-        ></aside>
       </div>
     </div>
   </div>

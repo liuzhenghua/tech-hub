@@ -1,3 +1,4 @@
+import './site-header.css';
 import toolsIconSvg from '../../public/favicon.svg?raw';
 import docsIconSvg from '../../public/favicon-docs.svg?raw';
 import template from './site-header.html?raw';

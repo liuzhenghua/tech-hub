@@ -29,6 +29,9 @@ class Element extends EventTarget {
   setAttribute(name: string, value: string) {
     this.attributes.set(name, value);
   }
+  focus() {
+    this.dispatchEvent(new Event('focus'));
+  }
   replaceChildren() {
     this.text = '';
     this.children = [];
@@ -55,6 +58,9 @@ function fixture(t: { after(fn: () => void): void }) {
   });
   const elements = {
     categories: new Element('div'),
+    categoryName: new Element('span'),
+    categoryCount: new Element('span'),
+    order: new Element('span'),
     search: new Element('input'),
     files: new Element('div'),
     total: new Element('span'),
@@ -208,4 +214,91 @@ test('title matches for Git precede newer body and path matches in the catalog',
     body.path,
     path.path,
   ]);
+});
+
+test('mobile count tracks matching main documents while category options retain their totals', (t) => {
+  const { catalog, elements, session } = fixture(t);
+  const root = { path: 'docs/README.md', sha: 'root' };
+  const child = { path: 'docs/topic/sub/nested.md', sha: 'child' };
+  const other = { path: 'docs/topic/other.md', sha: 'other' };
+  session.groups = () => [
+    { entry: session.entries[0], children: [child] },
+    { entry: root, children: [] },
+    { entry: other, children: [] },
+  ];
+  catalog.reset();
+  assert.equal(elements.categoryCount.textContent, '3');
+  const buttons = elements.categories.children;
+  const optionCounts = () =>
+    elements.categories.children.map(
+      (button) => button.children.at(-1)?.textContent,
+    );
+  assert.deepEqual(optionCounts(), ['3', '2', '1']);
+  assert.match(buttons[2].textContent, /根目录/);
+  buttons[1].onclick!();
+  assert.equal(elements.categoryName.textContent, 'topic');
+  assert.equal(elements.categoryCount.textContent, '2');
+  assert.equal(buttons[1].attributes.get('aria-pressed'), 'true');
+  assert.match(elements.total.textContent, /2 \/ 3 篇主文档/);
+  elements.search.value = 'other.md';
+  elements.search.dispatchEvent(new Event('input'));
+  assert.equal(elements.files.children.length, 1);
+  assert.equal(elements.files.children[0].dataset.path, other.path);
+  assert.equal(elements.categoryCount.textContent, '匹配 1 篇');
+  assert.deepEqual(optionCounts(), ['3', '2', '1']);
+  assert.equal(elements.order.textContent, '标题匹配优先');
+  elements.search.value = '';
+  elements.search.dispatchEvent(new Event('input'));
+  assert.equal(elements.categoryName.textContent, 'topic');
+  assert.equal(elements.categoryCount.textContent, '2');
+  elements.search.value = 'readme';
+  elements.search.dispatchEvent(new Event('input'));
+  assert.match(elements.files.textContent, /没有匹配/);
+  assert.equal(elements.categoryCount.textContent, '匹配 0 篇');
+  assert.deepEqual(optionCounts(), ['3', '2', '1']);
+  elements.files.descendants().find((node) => node.textContent === '清除筛选')!
+    .onclick!();
+  assert.equal(elements.search.value, '');
+  assert.equal(elements.categoryName.textContent, '全部文档');
+  assert.equal(elements.categoryCount.textContent, '3');
+  assert.equal(elements.files.children.length, 3);
+  assert.equal(elements.order.textContent, '按修改时间排序');
+});
+
+test('only matching children are linked under the parent with its own date', (t) => {
+  const { catalog, elements, session } = fixture(t);
+  const entry = {
+    ...session.entries[0],
+    modifiedAt: Date.UTC(2025, 2, 20, 12),
+  };
+  const children = ['mobile', 'desktop'].map((name) => ({
+    path: 'docs/topic/' + name + '.md',
+    sha: name,
+    modifiedAt: Date.UTC(2026, 1, 1),
+  }));
+  session.groups = () => [{ entry, children }];
+  session.preview = (path) => ({
+    title: path.split('/').pop()!,
+    text: '',
+    searchText: '',
+    standalone: path === entry.path,
+  });
+  catalog.reset();
+  const links = () =>
+    elements.files
+      .descendants()
+      .filter((node) => node.tagName === 'a')
+      .map((node) => node.textContent);
+  assert.deepEqual(links(), ['main.md', 'mobile.md', 'desktop.md']);
+  assert.match(elements.files.textContent, /2025/);
+  assert.doesNotMatch(elements.files.textContent, /2026/);
+  elements.search.value = 'MOBILE';
+  elements.search.dispatchEvent(new Event('input'));
+  assert.equal(elements.files.children[0].dataset.path, entry.path);
+  assert.match(elements.files.textContent, /命中 1 篇子文档/);
+  assert.deepEqual(links(), ['main.md', 'mobile.md']);
+  elements.search.value = 'main.md';
+  elements.search.dispatchEvent(new Event('input'));
+  assert.deepEqual(links(), ['main.md']);
+  assert.doesNotMatch(elements.files.textContent, /篇子文档/);
 });

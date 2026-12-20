@@ -1,0 +1,141 @@
+:root {
+  --site-header-height: 56px;
+}
+#site-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  justify-content: space-between;
+  min-height: var(--site-header-height);
+  padding-inline: max(var(--gutter), (100% - var(--page-width)) / 2);
+  background: var(--surface);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.page-title-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: white;
+  background: var(--accent);
+}
+#site-header svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#site-header .page-title-icon svg {
+  width: 22px;
+  height: 22px;
+}
+#site-header nav {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  color: #46534f;
+  font-size: 15px;
+  font-weight: 500;
+}
+#site-header nav a,
+#lock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+}
+#site-header nav a:hover,
+#lock:hover {
+  color: var(--accent);
+}
+#site-header :is(#nav-tools, #nav-docs) {
+  padding-inline: 14px;
+  border-radius: 10px;
+}
+#site-header a[aria-current] {
+  color: var(--accent);
+  background: var(--surface-soft);
+  font-weight: 650;
+}
+.github-link::before {
+  content: '';
+  width: 1px;
+  height: 20px;
+  margin-right: 16px;
+  background: var(--line);
+}
+#site-header .github-link svg:first-child {
+  width: 20px;
+  height: 20px;
+}
+#site-header .github-link svg:last-child {
+  width: 14px;
+  height: 14px;
+  margin-left: -3px;
+}
+#lock {
+  padding: 4px 10px;
+  color: var(--muted);
+  background: transparent;
+  border-color: var(--line);
+  font-size: 14px;
+}
+@media (max-width: 640px) {
+  :root {
+    --site-header-height: 52px;
+  }
+  #site-header {
+    gap: 6px;
+  }
+  .brand {
+    font-size: 18px;
+    gap: 8px;
+  }
+  .page-title-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+  #site-header .page-title-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+  #site-header nav {
+    gap: 4px;
+    font-size: 14px;
+  }
+  #site-header nav a,
+  #lock {
+    min-height: 40px;
+  }
+  #site-header :is(#nav-tools, #nav-docs) {
+    padding-inline: 10px;
+  }
+  #nav-tools svg,
+  #nav-docs svg,
+  .github-link::before,
+  .github-link span,
+  .github-link svg:last-child,
+  #lock span {
+    display: none;
+  }
+  .github-link,
+  #lock {
+    width: 36px;
+    padding: 0;
+    border: 0;
+  }
+}

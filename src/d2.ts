@@ -1,184 +1,64 @@
+import { nativeLayout } from './d2-native';
+import { planLayout } from './d2-layout';
 import { encodeBytes } from './tools/shared/bytes';
+import { applyD2Palette, d2Defaults } from './d2-theme';
 import type {
-  Attributes,
   CompileOptions,
   CompileResponse,
   D2,
+  Diagram,
+  Shape,
 } from '@d2lang/d2';
 
 const renderOptions = {
-  pad: 12,
   scale: 1,
   animateInterval: 0,
 } satisfies CompileOptions;
 
 const compactSpacing = [
-  'vars.d2-config.data.elk-nodeNode: 14',
-  'vars.d2-config.data.elk-nodeNodeBetweenLayers: 32',
+  'vars.d2-config.data.elk-nodeNode: 18',
+  'vars.d2-config.data.elk-nodeNodeBetweenLayers: 30',
   'vars.d2-config.data.elk-edgeNodeBetweenLayers: 16',
-  'vars.d2-config.data.elk-padding: "[top=32,left=20,bottom=18,right=20]"',
+  'vars.d2-config.data.elk-edgeEdgeBetweenLayers: 16',
+  'vars.d2-config.data.elk-padding: "[top=38,left=20,bottom=18,right=20]"',
 ].join('\n');
 
-const flatSpacing = [
-  'vars.d2-config.data.elk-nodeNode: 14',
-  'vars.d2-config.data.elk-nodeNodeBetweenLayers: 20',
-  'vars.d2-config.data.elk-edgeNodeBetweenLayers: 8',
-  'vars.d2-config.data.elk-edgeEdgeBetweenLayers: 10',
-].join('\n');
-
-const componentFill = '#F4F4F2';
-const layerFill = '#F9F9F7';
-
-const neutralPalette = {
-  n1: '#242C29',
-  n2: '#5F6D63',
-  b1: '#727772',
-  b4: layerFill,
-  b5: componentFill,
-  b6: componentFill,
-  aa4: '#E6E8E4',
-  aa5: componentFill,
-  ab4: '#E6E8E4',
-  ab5: componentFill,
-};
-
-function layerDefaults(id: string, attributes: Attributes, neutral: boolean) {
-  const { style } = attributes;
-  return [
-    !attributes.labelPosition && `${id}.label.near: top-left`,
-    !style?.fontColor && neutral && `${id}.style.font-color: "#59635D"`,
-    !style?.fill && neutral && `${id}.style.fill: "${layerFill}"`,
-    !style?.stroke && neutral && `${id}.style.stroke: "#D6DAD4"`,
-    !style?.strokeWidth && `${id}.style.stroke-width: 1`,
-    !style?.borderRadius && `${id}.style.border-radius: 8`,
-  ].filter(Boolean);
-}
-
-function compactShapes({ diagram, graph }: CompileResponse) {
-  const containers = new Set(
-    diagram.shapes.map(({ id }) => id.slice(0, id.lastIndexOf('.'))),
-  );
-  return diagram.shapes.flatMap(({ id, type, height, pos }) => {
-    if (!/^[a-z][\w-]*(\.[a-z][\w-]*)*$/i.test(id)) return [];
-    if (type !== 'rectangle' && type !== 'cylinder') return [];
-    const name = id.slice(id.lastIndexOf('.') + 1);
-    const byName = graph.objects.filter((object) => object?.id === name);
-    // D2 graph objects expose local IDs. Match their compiled position when
-    // multiple containers have children with the same name.
-    const matches =
-      byName.length > 1
-        ? byName.filter(
-            (object) =>
-              object?.box?.TopLeft?.x === pos.x &&
-              object.box.TopLeft.y === pos.y,
-          )
-        : byName;
-    if (matches.length !== 1) return [];
-    const attributes = matches[0]?.attributes;
-    if (!attributes || attributes.language) return [];
-    if (containers.has(id))
-      return layerDefaults(id, attributes, graph.theme?.id === 1);
-    const targetHeight = Math.max(
-      type === 'cylinder' ? 72 : 42,
-      attributes.labelDimensions.height + (type === 'cylinder' ? 28 : 16),
-    );
-    return [
-      !attributes?.height &&
-        !attributes?.icon &&
-        targetHeight < height &&
-        `${id}.height: ${targetHeight}`,
-      !attributes?.style.strokeWidth && `${id}.style.stroke-width: 1`,
-      type === 'rectangle' &&
-        !attributes?.style.borderRadius &&
-        `${id}.style.border-radius: 6`,
-    ].filter(Boolean);
-  });
-}
-
-function compactLayers({ diagram, graph }: CompileResponse) {
-  const root = graph.root?.attributes;
-  if (root?.gridRows || root?.gridColumns || diagram.config?.layoutEngine)
-    return '';
-  if (root?.direction?.value && root.direction.value !== 'down') return '';
-  if (
-    diagram.layers?.length ||
-    diagram.scenarios?.length ||
-    diagram.steps?.length
-  )
-    return '';
-
-  const topLevel = diagram.shapes.filter(({ id }) => !id.includes('.'));
-  const layers = topLevel.filter(({ id }) =>
-    diagram.shapes.some((shape) => shape.id.startsWith(id + '.')),
-  );
-  if (
-    layers.length !== topLevel.length ||
-    layers.length < 2 ||
-    layers.some(
-      ({ id, type }) => type !== 'rectangle' || !/^[a-z][\w-]*$/i.test(id),
-    )
-  )
-    return '';
-  if (
-    graph.objects.some(
-      (object) =>
-        layers.some(({ id }) => id === object?.id) && object?.attributes.width,
-    )
-  )
-    return '';
-
-  // An explicit downward direction also stacks independent containers.
-  const transitions = new Set(
-    diagram.connections.map(
-      ({ src, dst }) => `${src.split('.')[0]}:${dst.split('.')[0]}`,
-    ),
-  );
-  const independent =
-    root?.direction?.value === 'down' &&
-    [...transitions].every((pair) => {
-      const [source, target] = pair.split(':');
-      return source === target;
-    });
-  if (
-    !independent &&
-    !topLevel
-      .slice(1)
-      .every(({ id }, i) => transitions.has(`${topLevel[i].id}:${id}`))
-  )
-    return '';
-
-  if (independent) {
-    return [
-      'grid-columns: 1',
-      'vertical-gap: 24',
-      ...layers
-        .filter(
-          ({ id }) =>
-            !graph.objects.find((object) => object?.id === id)?.attributes
-              .direction?.value,
-        )
-        .map(({ id }) => `${id}.direction: right`),
-    ].join('\n');
+// ELK routes through the container boundary without reserving its title.
+// Widen only the empty margin, leaving ports and content in place.
+function headerLeft(box: Shape, diagram: Diagram, headers: Set<string>) {
+  if (!headers.has(box.id) || !('labelWidth' in box)) return box.pos.x;
+  let left = box.pos.x;
+  for (const { route } of diagram.connections) {
+    for (let i = 1; i < route.length; i++) {
+      const a = route[i - 1],
+        b = route[i];
+      if (
+        !a ||
+        !b ||
+        Math.abs(a.x - b.x) > 1 ||
+        a.x < box.pos.x ||
+        a.x > box.pos.x + box.width
+      )
+        continue;
+      if (Math.min(a.y, b.y) < box.pos.y && Math.max(a.y, b.y) > box.pos.y)
+        // ELK ports may fall on half pixels, but D2 shape widths are integers.
+        left = Math.min(left, Math.floor(a.x - box.labelWidth - 16));
+    }
   }
-
-  const width = Math.max(...layers.map((layer) => layer.width));
-  return [
-    'grid-columns: 1',
-    'vertical-gap: 24',
-    ...layers.map(({ id }) => `${id}.width: ${width}`),
-  ].join('\n');
+  return left;
 }
 
-function alignStackedContainers({ diagram, graph }: CompileResponse) {
-  const root = graph.root?.attributes;
-  if (root?.gridRows || root?.gridColumns) return;
+function alignStackedContainers(
+  { diagram, graph }: CompileResponse,
+  headers: Set<string>,
+) {
   const topLevel = diagram.shapes.filter(({ id }) => !id.includes('.'));
   const containers = topLevel.filter(
     ({ id, type }) =>
       type === 'rectangle' &&
       diagram.shapes.some((shape) => shape.id.startsWith(id + '.')),
   );
-  if (containers.length < 2) return;
+  if (!containers.length) return;
   const ids = new Set(containers.map(({ id }) => id));
   if (diagram.connections.some(({ src, dst }) => ids.has(src) || ids.has(dst)))
     return;
@@ -197,7 +77,9 @@ function alignStackedContainers({ diagram, graph }: CompileResponse) {
       .some((box, i) => ordered[i].pos.y + ordered[i].height > box.pos.y)
   )
     return;
-  const left = Math.min(...containers.map(({ pos }) => pos.x));
+  const left = Math.min(
+    ...containers.map((box) => headerLeft(box, diagram, headers)),
+  );
   const right = Math.max(...containers.map(({ pos, width }) => pos.x + width));
   const commonLeft = Math.max(...containers.map(({ pos }) => pos.x));
   const commonRight = Math.min(
@@ -218,8 +100,36 @@ function alignStackedContainers({ diagram, graph }: CompileResponse) {
     return;
   for (const box of containers) {
     box.pos.x = left;
-    box.width = right - left;
+    box.width = Math.ceil(right - left);
   }
+}
+
+// A long edge leaving a group can put its midpoint over another child.
+// Prefer the clear vertical run between the group and the target.
+function labelBelowGroup(
+  edge: Diagram['connections'][number],
+  diagram: Diagram,
+  length: number,
+) {
+  const [parent] = edge.src.split('.');
+  if (parent === edge.src || edge.dst.includes('.')) return false;
+  const group = diagram.shapes.find((s) => s.id === parent);
+  if (!group) return false;
+  const bottom = group.pos.y + group.height;
+  const i = edge.route.findIndex((point) => point.y > bottom);
+  if (i < 1) return false;
+  const start = edge.route[i - 1],
+    end = edge.route[i];
+  const gap = end.y - bottom;
+  if (Math.abs(start.x - end.x) > 1 || gap < edge.labelHeight + 36)
+    return false;
+  const last = i === edge.route.length - 1;
+  if (!last && i !== 1) return false;
+  // Leave separate rows for short turns and through lines in the same gap.
+  const offset = last ? length - gap * 0.42 : bottom - start.y + gap * 0.36;
+  edge.labelPosition = 'UNLOCKED_MIDDLE';
+  edge.labelPercentage = offset / length;
+  return true;
 }
 
 function clearLabelCorners({ diagram }: CompileResponse) {
@@ -228,7 +138,7 @@ function clearLabelCorners({ diagram }: CompileResponse) {
       !edge.label ||
       edge.labelPosition !== 'INSIDE_MIDDLE_CENTER' ||
       edge.isCurve ||
-      edge.route.length < 3 ||
+      edge.route.length < 2 ||
       edge.route.some((point) => !point)
     )
       continue;
@@ -242,12 +152,16 @@ function clearLabelCorners({ diagram }: CompileResponse) {
       length += size;
       return segment;
     });
+    if (labelBelowGroup(edge, diagram, length)) continue;
     const middle = length / 2;
     const segment = segments.find(
       ({ offset, size }) => middle >= offset && middle <= offset + size,
     );
     if (!segment) continue;
-    const labelExtent = segment.dy === 0 ? edge.labelWidth : edge.labelHeight;
+    // ELK rounds ports on curved shapes to whole pixels, even when the bend
+    // sits on a half-pixel. Treat that subpixel drift as an orthogonal run.
+    const labelExtent =
+      Math.abs(segment.dy) < 1 ? edge.labelWidth : edge.labelHeight;
     const clearance = Math.min(
       middle - segment.offset,
       segment.offset + segment.size - middle,
@@ -255,18 +169,28 @@ function clearLabelCorners({ diagram }: CompileResponse) {
     if (clearance >= labelExtent / 2 + 8) continue;
 
     const horizontal = segments.find(
-      ({ dy, size }) => dy === 0 && size >= edge.labelWidth + 16,
+      ({ dy, size }) => Math.abs(dy) < 1 && size >= edge.labelWidth + 16,
     );
     const straight =
       horizontal ??
       segments.find(
-        ({ dx, size }, i) => dx === 0 && i > 0 && size >= edge.labelHeight + 24,
+        ({ dx, size }, i) =>
+          Math.abs(dx) < 1 && i > 0 && size >= edge.labelHeight + 24,
       );
     if (!straight) continue;
 
-    // Keep the label above a horizontal run or to the right of a vertical run.
-    edge.labelPosition =
-      straight.dx > 0 || straight.dy > 0 ? 'UNLOCKED_TOP' : 'UNLOCKED_BOTTOM';
+    // Above a converging branch the neighboring path may be just one gap away.
+    const converging =
+      horizontal &&
+      diagram.connections.some(
+        (other) => other !== edge && other.dst === edge.dst,
+      );
+    const direction = horizontal ? straight.dx : straight.dy;
+    edge.labelPosition = converging
+      ? 'UNLOCKED_MIDDLE'
+      : direction > 0
+        ? 'UNLOCKED_TOP'
+        : 'UNLOCKED_BOTTOM';
     edge.labelPercentage = (straight.offset + straight.size / 2) / length;
   }
 }
@@ -607,53 +531,98 @@ function straightenReturnCorridors({ diagram }: CompileResponse) {
   }
 }
 
-async function renderDiagram(engine: D2, source: string) {
-  const themed = [
-    'vars.d2-config.theme: 1',
-    '**.style.font-size: 14',
-    '(** -> **)[*].style.font-size: 14',
-    source,
-  ].join('\n');
-  let compiled = await engine.compile(themed, renderOptions);
-  const layout = compactLayers(compiled);
-  const styles = compactShapes(compiled);
-  const hasContainers = compiled.diagram.shapes.some(({ id }) =>
-    id.includes('.'),
-  );
-  const isFlatGraph =
-    !hasContainers &&
-    compiled.diagram.connections.length > 0 &&
-    compiled.diagram.shapes.every(({ type }) =>
-      ['rectangle', 'cylinder'].includes(type),
-    );
-  const useCompactElk =
-    (hasContainers || isFlatGraph) && !compiled.diagram.config?.layoutEngine;
-  if (layout || styles.length) {
-    try {
-      const spacing = isFlatGraph ? flatSpacing : compactSpacing;
-      compiled = await engine.compile(
-        [useCompactElk ? spacing : '', themed, layout, ...styles].join('\n'),
-        { ...renderOptions, ...(useCompactElk && { layout: 'elk' }) },
-      );
-      if (useCompactElk && !layout) alignStackedContainers(compiled);
-      if (useCompactElk && isFlatGraph) balanceTerminalBranches(compiled);
-      if (useCompactElk && isFlatGraph) separateFeedbackEdges(compiled);
-      if (useCompactElk && isFlatGraph) straightenDownwardEntries(compiled);
-      if (useCompactElk) alignRightBranchBends(compiled);
-      if (useCompactElk) straightenReturnCorridors(compiled);
-      if (useCompactElk) clearLabelCorners(compiled);
-    } catch {
-      // Fall back to the successfully compiled authored layout.
-    }
+function refineElkLayout(
+  compiled: CompileResponse,
+  { grid, headers }: ReturnType<typeof planLayout>,
+  isFlatGraph: boolean,
+) {
+  if (!grid) alignStackedContainers(compiled, headers);
+  if (isFlatGraph) {
+    balanceTerminalBranches(compiled);
+    separateFeedbackEdges(compiled);
+    straightenDownwardEntries(compiled);
   }
-  const options = compiled.renderOptions;
-  return engine.render(compiled.diagram, {
-    ...options,
-    themeOverrides:
-      options.themeID === 1
-        ? { ...neutralPalette, ...options.themeOverrides }
-        : options.themeOverrides,
-  });
+  alignRightBranchBends(compiled);
+  straightenReturnCorridors(compiled);
+  clearLabelCorners(compiled);
+}
+
+async function arrangeDiagram(
+  engine: D2,
+  themed: string,
+  initial: CompileResponse,
+  containers: Set<string>,
+) {
+  const native = nativeLayout(initial);
+  if (native === 'authored') return initial;
+  const elk = { ...renderOptions, layout: 'elk' } as const;
+  if (native === 'fields') {
+    const direction =
+      initial.graph.root?.attributes.direction?.value || 'right';
+    return engine.compile(`direction: ${direction}\n${themed}`, elk);
+  }
+  const plan = planLayout(initial, containers);
+  const { grid, styles } = plan;
+  if (!grid && !styles.length) return initial;
+  const isFlatGraph =
+    containers.size === 0 &&
+    initial.diagram.connections.length > 0 &&
+    initial.diagram.shapes.every(({ type }) =>
+      ['rectangle', 'cylinder', 'diamond', 'queue', 'oval'].includes(type),
+    );
+  const useElk = containers.size > 0 || isFlatGraph;
+  const result = await engine.compile(
+    [useElk ? compactSpacing : '', themed, grid, ...styles].join('\n'),
+    useElk ? elk : renderOptions,
+  );
+  if (useElk) refineElkLayout(result, plan, isFlatGraph);
+  return result;
+}
+
+export async function compileD2(engine: D2, source: string) {
+  const themed = [source, d2Defaults].join('\n');
+  const initial = await engine.compile(themed, renderOptions);
+  const containers = new Set(
+    initial.diagram.shapes
+      .filter(({ id }) => id.includes('.'))
+      .map(({ id }) => id.slice(0, id.lastIndexOf('.'))),
+  );
+  // Automatic layout is optional. Never lose a valid authored diagram.
+  const compiled = await arrangeDiagram(
+    engine,
+    themed,
+    initial,
+    containers,
+  ).catch(() => initial);
+  compiled.renderOptions.pad = compiled.diagram.config?.pad ?? 16;
+  applyD2Palette(compiled, containers, source);
+  return compiled;
+}
+
+async function renderD2Block(
+  engine: D2,
+  block: Element,
+  isActive: () => boolean,
+  status: (message: string) => void,
+) {
+  try {
+    const source = block.querySelector('code')!.textContent;
+    const compiled = await compileD2(engine, source);
+    if (!isActive()) return;
+    const svg = await engine.render(compiled.diagram, compiled.renderOptions);
+    if (!isActive()) return;
+    // Use SVG image mode so diagram content cannot execute or fetch resources.
+    const image = document.createElement('img');
+    image.className = 'd2-diagram';
+    image.dataset.source = source;
+    image.alt = 'D2 架构或系统关系图';
+    image.src = `data:image/svg+xml;base64,${encodeBytes(new TextEncoder().encode(svg), 'Base64')}`;
+    await image.decode();
+    if (isActive()) block.replaceWith(image);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (isActive()) status(`D2 图表渲染失败：${message}`);
+  }
 }
 
 export async function renderD2(
@@ -669,24 +638,8 @@ export async function renderD2(
   try {
     for (const block of blocks) {
       if (!isCurrent()) return;
-      try {
-        const source = block.querySelector('code')!.textContent;
-        const svg = await renderDiagram(engine, source);
-        if (!isCurrent() || !root.contains(block)) continue;
-        // Use SVG image mode so diagram content cannot execute or fetch resources.
-        const image = document.createElement('img');
-        image.className = 'd2-diagram';
-        image.dataset.source = source;
-        image.alt = 'D2 架构或系统关系图';
-        image.src = `data:image/svg+xml;base64,${encodeBytes(new TextEncoder().encode(svg), 'Base64')}`;
-        await image.decode();
-        if (isCurrent() && root.contains(block)) block.replaceWith(image);
-      } catch (error) {
-        if (isCurrent())
-          status(
-            `D2 图表渲染失败：${error instanceof Error ? error.message : String(error)}`,
-          );
-      }
+      const isActive = () => isCurrent() && root.contains(block);
+      await renderD2Block(engine, block, isActive, status);
     }
   } finally {
     await engine.dispose();

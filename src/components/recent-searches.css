@@ -1,0 +1,76 @@
+#recent-searches {
+  position: absolute;
+  z-index: 5;
+  inset: calc(100% + 8px) 0 auto;
+  max-height: min(300px, 45dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 10px 32px #173d3221;
+}
+.recent-heading,
+#recent-searches li,
+#recent-searches button {
+  display: flex;
+  align-items: center;
+}
+.recent-heading {
+  justify-content: space-between;
+  padding-left: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  min-height: 36px;
+}
+.recent-heading h2 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+}
+.recent-heading span {
+  margin-right: 12px;
+}
+#recent-searches ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#recent-searches button {
+  background: transparent;
+  color: inherit;
+  padding: 0 12px;
+  min-height: 38px;
+  outline-offset: -2px;
+}
+#recent-searches li {
+  border-radius: 8px;
+}
+#recent-searches li:is(:hover, :focus-within) {
+  background: var(--bg);
+}
+#recent-searches button:is(:hover, :focus-visible) {
+  color: var(--accent);
+  background: var(--surface-soft);
+}
+#recent-searches .recent-query {
+  flex: 1;
+  gap: 12px;
+  min-width: 0;
+  min-height: 42px;
+}
+.recent-query span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#recent-searches svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  color: var(--muted);
+}
+#recent-searches button:is(:hover, :focus-visible) svg {
+  color: inherit;
+}

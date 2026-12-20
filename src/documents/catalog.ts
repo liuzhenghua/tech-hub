@@ -1,14 +1,16 @@
-import { documentHash } from '../routes';
+import { catalogIcon, documentCard } from './catalog-card';
 import type { DocumentSession } from './session';
 import type { DocumentGroup } from './groups';
 import { matchingGroupDocuments } from './groups';
 import { categoryOf } from './preview';
 import { documentLoading } from '../components/document-loading';
 import { compareModificationTimes } from './modification-times';
-import type { DocumentEntry } from './types';
 
 export interface CatalogElements {
   categories: HTMLElement;
+  categoryName: HTMLElement;
+  categoryCount: HTMLElement;
+  order: HTMLElement;
   search: HTMLInputElement;
   files: HTMLElement;
   total: HTMLElement;
@@ -24,112 +26,60 @@ export function createCatalog(
     indexing = false;
   let failures: string[] = [];
   const events = new AbortController();
-  function cardFor(
-    group: DocumentGroup,
-    visibleChildren: DocumentEntry[],
-    searching: boolean,
-  ) {
-    const path = group.entry.path;
-    const preview = session.preview(path);
-    const card = document.createElement('div');
-    card.className = 'document-card';
-    card.dataset.path = path;
-    const parts = path.split('/');
-    const name = parts.pop()!.replace(/\.md$/i, '');
-    const tag = document.createElement('small');
-    tag.textContent = parts.join(' / ');
-    const title = document.createElement('h3');
-    title.textContent =
-      preview?.title ||
-      (name.toLowerCase() === 'readme'
-        ? (parts.at(-1) || session.config.repo) + ' · 概览'
-        : name);
-    const excerpt = document.createElement('p');
-    excerpt.className = 'document-excerpt';
-    excerpt.textContent = preview?.text || '打开查看完整文档';
-    const footer = document.createElement('span');
-    footer.className = 'document-card-footer';
-    const mainLink = document.createElement('a');
-    mainLink.href = documentHash(path);
-    mainLink.textContent = '阅读文档 ↗';
-    mainLink.setAttribute('aria-label', `阅读 ${title.textContent}`);
-    mainLink.onclick = (event) => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
-        return;
-      event.preventDefault();
-      event.stopPropagation();
-      open(path);
-    };
-    footer.append(mainLink);
-    if (visibleChildren.length) {
-      const children = document.createElement('span');
-      children.className = 'document-children';
-      const count = document.createElement('span');
-      count.textContent = `${searching ? '命中 ' : ''}${visibleChildren.length} 篇子文档`;
-      const list = document.createElement('span');
-      list.className = 'document-children-list';
-      list.id = 'children-' + crypto.randomUUID();
-      list.setAttribute(
-        'aria-label',
-        searching ? '命中的子文档列表' : '子文档列表',
-      );
-      for (const entry of visibleChildren) {
-        const item = document.createElement('a');
-        item.href = documentHash(entry.path);
-        item.onclick = (event) => {
-          event.stopPropagation();
-          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
-            return;
-          event.preventDefault();
-          open(entry.path);
-        };
-        item.textContent =
-          session.preview(entry.path)?.title ||
-          entry.path.split('/').pop()!.replace(/\.md$/i, '');
-        item.title = entry.path;
-        list.append(item);
-      }
-      count.tabIndex = 0;
-      count.setAttribute('aria-controls', list.id);
-      children.append(count, list);
-      footer.append(' · ', children);
-    }
-    card.append(tag, title, excerpt);
-    card.append(footer);
-    card.onclick = (event) => {
-      if (
-        !(event.target instanceof Element) ||
-        !event.target.closest('.document-children, a')
-      )
-        open(path);
-    };
-    return card;
+  const directory = session.config.docsDir || '';
+  function categoryLabel(value: string) {
+    if (!value) return '全部文档';
+    if (value === '@root') return '根目录';
+    return value.slice(directory ? directory.length + 1 : 0);
   }
+
   function renderCategories(groups: DocumentGroup[]) {
-    const directory = session.config.docsDir || '';
-    const prefix = directory ? directory + '/' : '';
-    const categories = [
-      ...new Set(
-        groups.map((group) => categoryOf(group.entry.path, directory)),
-      ),
-    ];
-    if (category && !categories.includes(category)) category = '';
+    const counts = new Map([['', groups.length]]);
+    for (const { entry } of groups) {
+      const value = categoryOf(entry.path, directory);
+      counts.set(value, (counts.get(value) ?? 0) + 1);
+    }
+    if (!counts.has(category)) category = '';
     elements.categories.replaceChildren();
-    for (const value of ['', ...categories]) {
+    for (const [value, count] of counts) {
       const button = document.createElement('button');
-      button.textContent =
-        value === '@root'
-          ? '根目录'
-          : value
-            ? value.slice(prefix.length)
-            : '全部';
-      button.setAttribute('aria-pressed', String(category === value));
+      button.type = 'button';
+      button.value = value;
+      const label = document.createElement('span');
+      label.textContent = categoryLabel(value);
+      const total = document.createElement('span');
+      total.className = 'category-count';
+      total.textContent = String(count);
+      button.append(catalogIcon(value ? 'folder' : 'library'), label, total);
       button.onclick = () => {
         category = value;
-        render();
+        filter();
       };
       elements.categories.append(button);
     }
+  }
+
+  function renderEmpty(filtered: boolean) {
+    const empty = document.createElement('div');
+    empty.className = 'document-empty';
+    const message = document.createElement('p');
+    message.textContent = filtered
+      ? '没有匹配的文档。'
+      : '暂无可显示的主文档。';
+    empty.append(message);
+    if (filtered) {
+      const reset = document.createElement('button');
+      reset.type = 'button';
+      reset.textContent = '清除筛选';
+      reset.onclick = () => {
+        category = '';
+        elements.search.value = '';
+        filter();
+        elements.search.focus();
+      };
+      empty.append(reset);
+    }
+    elements.files.append(empty);
   }
   function renderFailures() {
     if (!failures.length) return;
@@ -138,7 +88,7 @@ export function createCatalog(
     const summary = document.createElement('div');
     summary.className = 'document-index-summary';
     const message = document.createElement('span');
-    message.textContent = `${failures.length} 篇文档暂未更新，搜索结果可能不完整。`;
+    message.textContent = `${failures.length} 篇文档暂未更新，搜索结果和子文档归属可能不完整。`;
     const retry = document.createElement('button');
     retry.type = 'button';
     retry.textContent = '重试';
@@ -158,23 +108,28 @@ export function createCatalog(
     elements.files.prepend(notice);
   }
 
-  function render() {
-    if (disposed) return;
-    elements.files.replaceChildren();
-    elements.files.setAttribute('aria-busy', String(indexing));
-    const groups = session
+  function mainDocuments() {
+    return session
       .groups()
       .filter((group) => session.preview(group.entry.path));
+  }
+
+  function render() {
+    if (disposed) return;
+    const groups = mainDocuments();
     renderCategories(groups);
-    const query = elements.search.value.trim().toLowerCase();
+    renderResults(groups);
+  }
+
+  function filter() {
+    if (!disposed) renderResults(mainDocuments());
+  }
+
+  function matchingCards(groups: DocumentGroup[], query: string) {
     const preview = (path: string) => session.preview(path);
     const items = groups.flatMap((group) => {
       const path = group.entry.path;
-      if (
-        category &&
-        categoryOf(path, session.config.docsDir || '') !== category
-      )
-        return [];
+      if (category && categoryOf(path, directory) !== category) return [];
       if (!query)
         return [{ group, visibleChildren: group.children, titleMatch: false }];
       const matches = matchingGroupDocuments(group, preview, query);
@@ -185,24 +140,65 @@ export function createCatalog(
       const visibleChildren = matches.filter((entry) => entry.path !== path);
       return [{ group, visibleChildren, titleMatch }];
     });
-    items.sort(
+    return items.sort(
       (a, b) =>
         Number(b.titleMatch) - Number(a.titleMatch) ||
         compareModificationTimes(a.group.entry, b.group.entry),
     );
-    elements.total.textContent =
+  }
+  function renderSummary(
+    groups: DocumentGroup[],
+    count: number,
+    query: string,
+  ) {
+    elements.categoryCount.textContent = query
+      ? `匹配 ${count} 篇`
+      : String(count);
+    const summary = document.createElement('span');
+    summary.textContent =
       category || query
-        ? `${items.length} / ${groups.length} 篇主文档`
-        : `${groups.length} 篇主文档`;
-    if (indexing) elements.total.textContent += ' · 更新中';
-    if (indexing) elements.total.textContent += ' · 正在更新排序时间';
-    else if (groups.some((group) => !Number.isFinite(group.entry.modifiedAt)))
-      elements.total.textContent += ' · 部分修改时间未获取';
+        ? `${count} / ${groups.length} 篇主文档`
+        : `共 ${groups.length} 篇主文档`;
+    elements.total.replaceChildren();
+    elements.total.append(summary);
+    if (
+      indexing ||
+      groups.some((group) => !Number.isFinite(group.entry.modifiedAt))
+    ) {
+      const status = document.createElement('small');
+      status.textContent = indexing
+        ? '索引更新中 · 正在更新排序时间'
+        : '部分修改时间未获取';
+      elements.total.append(status);
+    }
+  }
+
+  function renderResults(groups: DocumentGroup[]) {
+    elements.files.replaceChildren();
+    elements.files.setAttribute('aria-busy', String(indexing));
+    elements.categoryName.textContent = categoryLabel(category);
+    for (const button of elements.categories.children)
+      button.setAttribute(
+        'aria-pressed',
+        String((button as HTMLButtonElement).value === category),
+      );
+    const query = elements.search.value.trim().toLowerCase();
+    const items = matchingCards(groups, query);
+    elements.order.textContent = query ? '标题匹配优先' : '按修改时间排序';
+    renderSummary(groups, items.length, query);
     for (const { group, visibleChildren } of items)
-      elements.files.append(cardFor(group, visibleChildren, Boolean(query)));
+      elements.files.append(
+        documentCard(
+          group.entry,
+          visibleChildren,
+          Boolean(query),
+          session,
+          open,
+        ),
+      );
     if (!items.length && indexing)
       elements.files.append(documentLoading('catalog'));
-    else if (!items.length) elements.files.textContent = '没有匹配的文档。';
+    else if (!items.length) renderEmpty(Boolean(category || query));
     renderFailures();
   }
   async function index() {
@@ -230,7 +226,7 @@ export function createCatalog(
     indexing = false;
     render();
   }
-  elements.search.addEventListener('input', render, { signal: events.signal });
+  elements.search.addEventListener('input', filter, { signal: events.signal });
   return {
     render,
     reset() {

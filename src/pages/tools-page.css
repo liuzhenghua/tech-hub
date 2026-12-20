@@ -1,0 +1,338 @@
+#tools-page {
+  padding: 16px 0 40px;
+}
+#tools-page :where(.tool) svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Tool search */
+.catalog-finder {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 110px;
+  border-radius: var(--radius);
+  background: #d7f1ee url('./landscape.svg') center 35% / 100%
+    clamp(110px, 14vw, 172px) no-repeat;
+}
+.catalog-finder .catalog-search {
+  width: min(520px, 55%);
+}
+.catalog-finder .catalog-search-field {
+  border-color: #183f361c;
+  box-shadow: 0 3px 12px #214d3d12;
+}
+.catalog-summary {
+  display: flex;
+  align-items: center;
+  max-width: calc(100% - 24px);
+  text-align: center;
+  color: #41655c;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.catalog-summary > span + span::before {
+  content: '·';
+  margin-inline: 9px;
+  font-weight: bold;
+}
+
+/* Filters and layout */
+.tool-toolbar {
+  display: flex;
+  align-items: center;
+  margin: 14px 0;
+  gap: 16px;
+  justify-content: space-between;
+}
+.tool-categories {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.tool-categories button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 6px 16px;
+  border-radius: 24px;
+  overflow-wrap: anywhere;
+  border-color: var(--line);
+  background: var(--surface);
+  color: #42534e;
+  font-size: 14px;
+  font-weight: 500;
+}
+.tool-categories button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.tool-categories button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+.tool-categories span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.tool-categories [aria-pressed='true'] span {
+  color: inherit;
+}
+/* Grid and list share the same links and tab order. */
+.tools-grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 276px), 1fr));
+}
+.tool {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'icon title usage arrow'
+    'description description description description';
+  align-items: center;
+  align-content: start;
+  row-gap: 14px;
+  padding: 21px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 4px #233d3305;
+  scroll-margin-top: calc(var(--site-header-height) + 12px);
+}
+.tool h2 {
+  grid-area: title;
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+  font-weight: 650;
+}
+.tool p {
+  grid-area: description;
+  text-wrap: pretty;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.tool-icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: 12px;
+  border-radius: 13px;
+  color: var(--accent);
+  background: color-mix(in srgb, currentColor 11%, white);
+}
+#tools-page .tool-icon svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.9;
+}
+:is(
+    [data-tool-id='json'],
+    [data-tool-id='encoding'],
+    [data-tool-id='timestamp']
+  )
+  .tool-icon {
+  color: #316ee0;
+}
+:is([data-tool-id='strings'], [data-tool-id='jwt'], [data-tool-id='image-text'])
+  .tool-icon {
+  color: #8052d4;
+}
+:is(
+    [data-tool-id='clipboard'],
+    [data-tool-id='digest'],
+    [data-tool-id='image-compress']
+  )
+  .tool-icon {
+  color: #d47a12;
+}
+:is([data-tool-id='markdown'], [data-tool-id='crypto'], [data-tool-id='diff'])
+  .tool-icon {
+  color: #227f9d;
+}
+:is([data-tool-id='pdf'], [data-tool-id='regex']) .tool-icon {
+  color: #d75257;
+}
+.tool-arrow {
+  grid-area: arrow;
+  margin-left: 8px;
+  color: #788c85;
+}
+.tool-usage {
+  grid-area: usage;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  max-width: 5em;
+}
+[data-view='grid'] .tool-usage:not([hidden]) + .tool-arrow {
+  display: none;
+}
+.tool-usage span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#tools-page .tool-usage svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+@media (hover: hover) {
+  .tool:hover {
+    border-color: #90bfae;
+    box-shadow: 0 6px 18px #22483d0d;
+  }
+}
+.tool:is(:hover, :focus-visible) .tool-arrow {
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tool {
+    transition:
+      border-color 0.16s,
+      box-shadow 0.16s;
+  }
+  .tool-arrow {
+    transition:
+      transform 0.16s,
+      color 0.16s;
+  }
+  .tool:is(:hover, :focus-visible) .tool-arrow {
+    transform: translate(2px, -2px);
+  }
+}
+#tool-empty {
+  padding: 28px 16px;
+  text-align: center;
+}
+#tool-empty button {
+  font-size: 14px;
+}
+.tools-grid[data-view='list'] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+[data-view='list'] .tool {
+  grid-template-areas: 'icon title description usage arrow';
+  grid-template-columns: auto 190px minmax(0, 1fr) auto auto;
+  padding: 14px 20px;
+}
+[data-view='list'] .tool p {
+  margin-right: 14px;
+}
+[data-view='list'] .tool-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+}
+@media (max-width: 870px) {
+  .tools-grid {
+    gap: 14px;
+  }
+  .tool-categories {
+    gap: 6px;
+  }
+  .tool-categories button {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 720px) {
+  #tools-page {
+    padding-top: 12px;
+  }
+  .tool-toolbar {
+    align-items: flex-end;
+    margin: 12px 0;
+  }
+  .tool-categories button {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .tool {
+    padding: 16px;
+    row-gap: 10px;
+  }
+  .tool h2 {
+    font-size: 16px;
+  }
+  .tool p {
+    font-size: 13px;
+  }
+  [data-view='list'] .tool {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'icon title usage arrow'
+      'icon description description description';
+    row-gap: 4px;
+    padding: 12px;
+  }
+  [data-view='list'] .tool p {
+    margin: 0;
+  }
+}
+@media (max-width: 640px) {
+  .catalog-finder {
+    min-height: 98px;
+    background-size: 100% clamp(54px, 16vw, 92px);
+    background-position: bottom;
+    align-content: start;
+    padding-top: 10px;
+  }
+  .catalog-finder .catalog-search {
+    width: calc(100% - 24px);
+  }
+  .catalog-summary {
+    font-size: 12px;
+  }
+  .tool-toolbar {
+    position: relative;
+  }
+  .tool-categories {
+    max-width: 360px;
+  }
+  .tool-categories::after {
+    content: '';
+    width: 82px;
+    height: 40px;
+  }
+  .tool-toolbar .catalog-views {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+  }
+}
+@media (max-width: 590px) {
+  .tools-grid {
+    gap: 12px;
+  }
+  .tool-icon {
+    width: 38px;
+    height: 38px;
+    margin-right: 11px;
+    border-radius: 11px;
+  }
+}
+
+@media (max-width: 350px) {
+  .tool-categories button {
+    padding-inline: 7px;
+  }
+}

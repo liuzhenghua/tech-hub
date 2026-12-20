@@ -9,7 +9,58 @@ import { createToast } from '../toast';
 import { setPageMetadata } from '../page-metadata';
 
 import template from './documents-page.html?raw';
+import { mountCatalogSearch } from '../components/catalog-search';
+import { mountViewSwitcher } from '../components/catalog-views';
+import './unlock.css';
+import './document-catalog.css';
+import './document-reader.css';
 import type { PageServices } from './types';
+
+function mountCategoryMenu(layout: HTMLElement, signal: AbortSignal) {
+  const toggle = layout.querySelector<HTMLButtonElement>('#category-toggle')!;
+  const sidebar = layout.querySelector<HTMLElement>('.library-sidebar')!;
+  const options = layout.querySelector('#categories')!;
+  const expanded = () => toggle.getAttribute('aria-expanded') === 'true';
+  function close() {
+    toggle.setAttribute('aria-expanded', 'false');
+  }
+  function dismiss(event: Event) {
+    if (expanded() && !sidebar.contains(event.target as Node)) close();
+  }
+  toggle.addEventListener(
+    'click',
+    () => {
+      toggle.setAttribute('aria-expanded', String(!expanded()));
+    },
+    { signal },
+  );
+  options.addEventListener(
+    'click',
+    (event) => {
+      if (!(event.target as Element).closest('button')) return;
+      if (expanded()) {
+        close();
+        toggle.focus({ preventScroll: true });
+      }
+      const offset = parseFloat(getComputedStyle(layout).scrollMarginTop);
+      if (layout.getBoundingClientRect().top < offset)
+        layout.scrollIntoView({ block: 'start' });
+    },
+    { signal },
+  );
+  sidebar.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key === 'Escape' && expanded()) {
+        close();
+        toggle.focus();
+      }
+    },
+    { signal },
+  );
+  document.addEventListener('pointerdown', dismiss, { signal });
+  document.addEventListener('focusin', dismiss, { signal });
+}
 
 export function mountPage(
   root: HTMLElement,
@@ -27,6 +78,7 @@ export function mountPage(
     form = element<HTMLFormElement>('unlock'),
     submit = element<HTMLButtonElement>('submit');
   const session = services.documentSession;
+  let catalogScroll = 0;
   let current = '',
     unlocking = 0,
     disposed = false;
@@ -36,7 +88,6 @@ export function mountPage(
   const reader = createReader(
     {
       body: element('document'),
-      path: element('doc-head'),
       outline: element('outline'),
     },
     session,
@@ -45,17 +96,37 @@ export function mountPage(
     (title) => setPageMetadata(title, 'docs'),
     () => bundleExport.cancel(),
   );
+  const events = new AbortController();
+  mountCategoryMenu(root.querySelector('.library-layout')!, events.signal);
+  const search = mountCatalogSearch(root.querySelector('.catalog-search')!, {
+    id: 'search',
+    label: '搜索文档',
+    placeholder: '搜索文档全文…',
+    storage: null,
+    match: 'phrase',
+    signal: events.signal,
+  });
+  mountViewSwitcher(
+    root.querySelector('.catalog-views')!,
+    element('files'),
+    'document-catalog-view',
+    events.signal,
+  );
   const catalog = createCatalog(
     {
       categories: element('categories'),
       files: element('files'),
-      search: element<HTMLInputElement>('search'),
+      search: search.input,
+      categoryName: element('category-name'),
+      categoryCount: element('category-count'),
+      order: element('order-label'),
       total: element('total'),
     },
     session,
     (path) => void openDocument(path),
   );
   function catalogView(updateUrl = true) {
+    const returning = Boolean(current);
     if (updateUrl) history.pushState(null, '', '#/docs');
     current = '';
     reader.clear();
@@ -63,10 +134,12 @@ export function mountPage(
     element('doc-catalog').hidden = false;
     element('doc-detail').hidden = true;
     catalog.render();
+    if (returning) window.scrollTo({ top: catalogScroll, behavior: 'instant' });
     status('');
   }
   async function openDocument(path: string, anchor = '', updateUrl = true) {
     if (!isDocumentPath(path, config.docsDir)) return;
+    if (!current) catalogScroll = window.scrollY;
     if (updateUrl && location.hash !== documentHash(path, anchor))
       history.pushState(null, '', documentHash(path, anchor));
     current = path;
@@ -132,7 +205,6 @@ export function mountPage(
       }
     }
   }
-  const events = new AbortController();
   const disposeExport = mountDocumentExport(reader.snapshot, status);
   const bundleExport = mountBundleExport(reader.snapshot, session, status);
   form.addEventListener(
@@ -151,6 +223,7 @@ export function mountPage(
       reader.clear();
       setPageMetadata('文档', 'docs');
       current = '';
+      search.clearHistory();
       catalog.reset();
       element('workspace').hidden = true;
       form.hidden = false;
@@ -159,7 +232,6 @@ export function mountPage(
       submit.disabled = false;
       submit.textContent = '解锁文档';
       form.removeAttribute('aria-busy');
-      element('total').textContent = '私有文档';
       status('已锁定，已清除保存的口令和文档缓存。');
     },
     { signal: events.signal },

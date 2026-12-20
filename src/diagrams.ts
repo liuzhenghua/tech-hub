@@ -1,33 +1,19 @@
-import type { Mermaid } from 'mermaid';
-import type { FlowDB } from 'mermaid/dist/diagrams/flowchart/flowDb.js';
 import DOMPurify from 'dompurify';
 
-export async function compactFlowchartSource(
-  mermaid: Mermaid,
-  source: string,
-): Promise<string> {
-  try {
-    if (!mermaid.detectType(source).startsWith('flowchart')) return source;
-    const diagram = await mermaid.mermaidAPI.getDiagramFromText(source);
-    const db = diagram.db as FlowDB;
-    const reservedIds = new Set([
-      ...db.getEdges().map(({ id }) => id),
-      ...db.getSubGraphs().map(({ id }) => id),
-    ]);
-    const decisions = [...db.getVertices().values()].filter(
-      ({ id, type }) =>
-        type === 'diamond' && /^[\w-]+$/.test(id) && !reservedIds.has(id),
-    );
-    if (!decisions.length) return source;
-    // Let Mermaid route edges around the shorter shapes before it draws the SVG.
-    const shapes = decisions.map(({ id }) => `${id}@{ shape: rounded }`);
-    return [
-      source,
-      ...shapes,
-      `class ${decisions.map(({ id }) => id).join(',')} compactDecision`,
-    ].join('\n');
-  } catch {
-    return source;
+function updateReferences(node: Element, ids: Map<string, string>) {
+  for (const attribute of node.attributes) {
+    const { name, value } = attribute;
+    if ((name === 'href' || name === 'xlink:href') && value.startsWith('#')) {
+      const id = ids.get(value.slice(1));
+      if (id) attribute.value = '#' + id;
+    } else if (name === 'aria-labelledby' || name === 'aria-describedby') {
+      attribute.value = value.replace(/\S+/g, (id) => ids.get(id) ?? id);
+    } else if (value.includes('url(')) {
+      attribute.value = value.replace(
+        /url\(["']?#([^"')]+)["']?\)/g,
+        (ref, id: string) => (ids.has(id) ? `url(#${ids.get(id)})` : ref),
+      );
+    }
   }
 }
 
@@ -43,6 +29,8 @@ function presentationClone(svg: SVGSVGElement) {
     'stroke-width',
     'stroke-opacity',
     'stroke-dasharray',
+    'stroke-linecap',
+    'stroke-linejoin',
     'rx',
     'ry',
     'opacity',
@@ -50,6 +38,7 @@ function presentationClone(svg: SVGSVGElement) {
     'font-family',
     'font-size',
     'font-weight',
+    'font-style',
     'line-height',
     'text-align',
     'dominant-baseline',
@@ -59,27 +48,17 @@ function presentationClone(svg: SVGSVGElement) {
   ];
   for (let i = 0; i < source.length; i++) {
     const style = getComputedStyle(source[i]);
+    if (source[i].localName === 'p') target[i].style.margin = style.margin;
     for (const property of properties)
       target[i].style.setProperty(property, style.getPropertyValue(property));
   }
   // Keep marker references local while avoiding duplicate IDs in the document.
   const suffix = '-' + crypto.randomUUID();
-  const ids = new Map();
+  const ids = new Map<string, string>();
   for (const node of target) if (node.id) ids.set(node.id, node.id + suffix);
   for (const node of target) {
-    if (node.id) node.id = ids.get(node.id);
-    for (const attribute of [...node.attributes]) {
-      let value = attribute.value;
-      for (const [oldId, newId] of ids) {
-        value = value.replaceAll('url(#' + oldId + ')', 'url(#' + newId + ')');
-        if (
-          (attribute.name === 'href' || attribute.name === 'xlink:href') &&
-          value === '#' + oldId
-        )
-          value = '#' + newId;
-      }
-      if (value !== attribute.value) node.setAttribute(attribute.name, value);
-    }
+    if (node.id) node.id = ids.get(node.id)!;
+    updateReferences(node, ids);
   }
   clone.querySelectorAll('style').forEach((node) => node.remove());
   return clone;
@@ -146,9 +125,10 @@ async function download(diagram: SVGSVGElement | HTMLImageElement) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-async function enlarge(source: string, renderedImage?: HTMLImageElement) {
+function enlarge(graphic: SVGSVGElement | HTMLImageElement) {
   const dialog = document.createElement('dialog');
   dialog.className = 'diagram-dialog';
+  dialog.setAttribute('aria-label', '图表预览');
   const bar = document.createElement('div');
   bar.className = 'diagram-dialog-toolbar';
   const label = document.createElement('strong');
@@ -218,32 +198,17 @@ async function enlarge(source: string, renderedImage?: HTMLImageElement) {
     if (event.target === dialog) dialog.close();
   };
   dialog.showModal();
-  if (renderedImage) {
-    image.append(renderedImage.cloneNode());
+  if (graphic instanceof HTMLImageElement) {
+    image.append(graphic.cloneNode());
     return;
   }
-  try {
-    const { default: mermaid } = await import('mermaid');
-    const rendered = await mermaid.render(
-      'preview-' + crypto.randomUUID(),
-      await compactFlowchartSource(mermaid, source),
-    );
-    if (!dialog.isConnected) return;
-    image.innerHTML = rendered.svg;
-    const result = image.querySelector('svg')!;
-    result.style.maxWidth = 'none';
-    result.style.width = '100%';
-    result.style.height = '100%';
-    result.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-  } catch {
-    if (!dialog.open) return;
-    dialog.close();
-    throw Error('图表预览加载失败，请重试。');
-  }
+  const preview = presentationClone(graphic);
+  preview.style.maxWidth = 'none';
+  preview.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  image.append(preview);
 }
 function sourceToggle(
   frame: HTMLElement,
-  diagram: HTMLElement,
   source: string,
   copyButton: HTMLButtonElement,
 ) {
@@ -257,7 +222,6 @@ function sourceToggle(
   code.textContent = source;
   panel.append(code);
   frame.append(panel);
-  diagram.classList.add('diagram-rendered');
 
   const toggle = document.createElement('button');
   toggle.type = 'button';
@@ -279,6 +243,33 @@ function sourceToggle(
   return toggle;
 }
 
+function diagramFrame(
+  diagram: HTMLElement,
+  graphic: HTMLImageElement | SVGSVGElement,
+) {
+  const frame = document.createElement('div');
+  frame.className = 'diagram-frame';
+  diagram.replaceWith(frame);
+  // Mermaid already wraps its SVG. Give D2 the same scrollable surface.
+  let surface = diagram;
+  let width: number;
+  if (graphic instanceof HTMLImageElement) {
+    surface = document.createElement('div');
+    surface.append(graphic);
+    width = graphic.naturalWidth;
+  } else {
+    width = graphic.viewBox.baseVal.width;
+  }
+  surface.classList.add('diagram-rendered');
+  // Keep 15px labels legible at 12px or larger, including offline.
+  surface.style.setProperty(
+    '--diagram-min-width',
+    `${Math.round(width * 0.8)}px`,
+  );
+  frame.append(surface);
+  return frame;
+}
+
 export function enhanceDiagrams(
   root: HTMLElement,
   status: (message: string, duration?: number) => void,
@@ -286,14 +277,12 @@ export function enhanceDiagrams(
   for (const diagram of root.querySelectorAll<HTMLElement>(
     '.mermaid, img.d2-diagram',
   )) {
-    const image = diagram instanceof HTMLImageElement ? diagram : undefined;
-    const graphic = image ?? diagram.querySelector('svg');
-    if (!graphic || diagram.parentElement!.classList.contains('diagram-frame'))
-      continue;
-    const frame = document.createElement('div');
-    frame.className = 'diagram-frame';
-    diagram.replaceWith(frame);
-    frame.append(diagram);
+    const graphic =
+      diagram instanceof HTMLImageElement
+        ? diagram
+        : diagram.querySelector('svg');
+    if (!graphic || diagram.closest('.diagram-frame')) continue;
+    const frame = diagramFrame(diagram, graphic);
     const source = diagram.dataset.source || '';
     const toolbar = document.createElement('div');
     toolbar.className = 'diagram-toolbar';
@@ -351,8 +340,8 @@ export function enhanceDiagrams(
       }
     });
     toolbar.append(
-      sourceToggle(frame, diagram, source, copyButton),
-      action('⤢ 放大', () => enlarge(source, image)),
+      sourceToggle(frame, source, copyButton),
+      action('⤢ 放大', () => enlarge(graphic)),
       copyButton,
     );
     const more = document.createElement('details');

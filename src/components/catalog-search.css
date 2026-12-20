@@ -1,0 +1,67 @@
+.catalog-search {
+  position: relative;
+  min-width: 0;
+}
+.catalog-search svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.catalog-search-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 13px;
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  cursor: text;
+}
+.catalog-search-field svg {
+  width: 20px;
+  height: 20px;
+}
+.catalog-search-field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  scroll-margin-top: calc(var(--site-header-height) + 12px);
+  padding: 0;
+  border: 0;
+  font-size: 15px;
+  outline: none;
+}
+.catalog-search-field input::placeholder {
+  color: #64746f;
+  opacity: 1;
+}
+.catalog-search-field:focus-within {
+  color: var(--accent);
+  border-color: var(--accent);
+  outline: 3px solid #08795d22;
+}
+.catalog-search kbd {
+  padding: 3px 7px;
+  font:
+    13px/1.4 system-ui,
+    sans-serif;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+@media (max-width: 640px) {
+  .catalog-search-field {
+    padding-inline: 10px;
+    gap: 7px;
+  }
+  .catalog-search-field input {
+    font-size: 16px;
+  }
+  .catalog-search kbd {
+    display: none;
+  }
+}

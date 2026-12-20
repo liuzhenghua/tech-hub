@@ -1,0 +1,36 @@
+<label class="catalog-search-field">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="10.5" cy="10.5" r="7.5" />
+    <path d="m16 16 5 5" />
+  </svg>
+  <input
+    type="search"
+    aria-controls="recent-searches"
+    aria-keyshortcuts="Control+k Meta+k"
+    autocomplete="off"
+  />
+  <kbd aria-hidden="true"></kbd>
+</label>
+<section id="recent-searches" aria-labelledby="recent-title" hidden>
+  <div class="recent-heading">
+    <h2 id="recent-title">最近搜索</h2>
+    <span>暂无记录</span>
+    <button type="button">清空</button>
+  </div>
+  <ul></ul>
+  <template>
+    <li>
+      <button class="recent-query" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2" />
+        </svg>
+        <span></span>
+      </button>
+      <button class="recent-remove" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m6 6 12 12M18 6 6 18" />
+        </svg>
+      </button>
+    </li>
+  </template>
+</section>

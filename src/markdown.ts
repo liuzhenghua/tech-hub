@@ -3,7 +3,8 @@ import { renderMath } from './math';
 import DOMPurify from 'dompurify';
 import hljs from 'highlight.js/lib/common';
 import 'highlight.js/styles/github.css';
-import { compactFlowchartSource, enhanceDiagrams } from './diagrams';
+import { enhanceDiagrams } from './diagrams';
+import { configureMermaid, flowchartSource } from './mermaid';
 import { renderD2 } from './d2';
 export function markdownFragment(markdown: string) {
   const fragment = DOMPurify.sanitize(
@@ -113,35 +114,9 @@ async function renderMermaid(root: HTMLElement, isCurrent: () => boolean) {
   if (nodes.length) {
     const { default: mermaid } = await import('mermaid');
     if (!isCurrent()) return;
-    mermaid.initialize({
-      startOnLoad: false,
-      securityLevel: 'strict',
-      theme: 'neutral',
-      themeVariables: { fontSize: '14px' },
-      themeCSS: `
-        .node:is([aria-roledescription^="flowchart"] *) > :is(rect, polygon, circle, ellipse, path) {
-          filter: none;
-        }
-        .node:is([aria-roledescription^="flowchart"] *).default > rect.basic {
-          rx: 8px;
-          ry: 8px;
-        }
-        .node.compactDecision:is([aria-roledescription^="flowchart"] *) > rect {
-          fill: #f7f8f5;
-          stroke: #909b91;
-          stroke-dasharray: 4 3;
-        }
-      `,
-      flowchart: {
-        wrappingWidth: 250,
-        minNodeWidth: 0,
-        padding: 6,
-        nodeSpacing: 24,
-        rankSpacing: 18,
-      },
-    });
+    configureMermaid(mermaid);
     for (const node of nodes) {
-      node.textContent = await compactFlowchartSource(
+      node.textContent = await flowchartSource(
         mermaid,
         node.dataset.source || '',
       );

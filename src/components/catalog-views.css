@@ -1,0 +1,35 @@
+.catalog-views {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+}
+.catalog-views button {
+  width: 36px;
+  height: 32px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--muted);
+}
+.catalog-views button:hover {
+  color: var(--accent);
+}
+.catalog-views button[aria-pressed='true'] {
+  background: var(--surface-soft);
+  color: var(--accent);
+}
+
+.catalog-views svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

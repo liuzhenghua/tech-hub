@@ -1,0 +1,78 @@
+#unlock {
+  --scene-height: clamp(56px, 15vw, 76px);
+  max-width: 440px;
+  margin: clamp(24px, 9dvh, 108px) auto 0;
+  padding: clamp(22px, 5vw, 36px);
+  padding-top: calc(var(--scene-height) - 24px);
+  background: var(--surface) url('./landscape.svg') center top / 100%
+    var(--scene-height) no-repeat;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 32px #153f3209;
+}
+#unlock > svg {
+  display: block;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto;
+  padding: 13px;
+  border: 3px solid var(--surface);
+  border-radius: 17px;
+  color: var(--accent);
+  background: var(--surface-soft);
+}
+#unlock h2 {
+  margin: 10px 0 4px;
+  text-align: center;
+  font-size: 22px;
+}
+#unlock p {
+  margin: 0 0 24px;
+  text-align: center;
+  text-wrap: balance;
+  font-size: 14px;
+}
+.unlock-row {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.unlock-row input {
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 400;
+  border-radius: 10px;
+}
+.unlock-row input:focus {
+  border-color: var(--accent);
+  outline: 3px solid #08795d22;
+  outline-offset: 0;
+}
+#unlock .remember {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 16px;
+  padding-block: 4px;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+.remember input {
+  width: 16px;
+  min-height: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+  cursor: inherit;
+}
+#unlock button {
+  width: 100%;
+  border-radius: 10px;
+  font-weight: 600;
+}
+#unlock button:enabled:hover {
+  background: color-mix(in srgb, var(--accent), black 12%);
+}
