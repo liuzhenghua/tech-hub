@@ -1,5 +1,8 @@
 import { htmlPage } from '../../documents/html-page';
-import { sanitizeExportMarkup } from '../../export-markup';
+import {
+  cloneMarkdownContent,
+  sanitizeExportMarkup,
+} from '../../export-markup';
 import { offlineMath } from '../../math';
 import outlineStyles from '../../page-outline.css?raw';
 
@@ -27,12 +30,7 @@ function addOutline(content: HTMLElement) {
 }
 
 function exportHtml(preview: HTMLElement, title: string) {
-  const content = preview.cloneNode(true) as HTMLElement;
-  content
-    .querySelectorAll(
-      '.diagram-toolbar, .diagram-source, .copy-code, .wrap-code',
-    )
-    .forEach((node) => node.remove());
+  const content = cloneMarkdownContent(preview);
   content
     .querySelectorAll('.diagram-frame [data-source]')
     .forEach((diagram) => {

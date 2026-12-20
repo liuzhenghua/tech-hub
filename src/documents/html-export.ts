@@ -1,4 +1,4 @@
-import { sanitizeExportMarkup } from '../export-markup';
+import { cloneMarkdownContent, sanitizeExportMarkup } from '../export-markup';
 import { encodeBytes } from '../tools/shared/bytes';
 import { htmlPage } from './html-page';
 import { offlineMath } from '../math';
@@ -37,12 +37,7 @@ export async function exportDocumentHtml(
   title: string,
   signal: AbortSignal,
 ) {
-  const clone = rendered.cloneNode(true) as HTMLElement;
-  clone
-    .querySelectorAll(
-      '.copy-code, .wrap-code, .diagram-toolbar, .diagram-source',
-    )
-    .forEach((node) => node.remove());
+  const clone = cloneMarkdownContent(rendered);
   for (const frame of clone.querySelectorAll('.document-image')) {
     const placeholder = frame.querySelector('.document-image-placeholder');
     if (placeholder?.textContent?.includes('外部图片未自动加载')) {

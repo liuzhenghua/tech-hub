@@ -5,8 +5,6 @@
   --panel: var(--surface);
   --text: var(--ink);
   --link: var(--accent);
-  --code-bg: #f1f3ef;
-  --table-head: #edf0ea;
 }
 .tool-page main {
   height: 100dvh;
@@ -53,9 +51,6 @@
   z-index: 30;
   border: 0;
   border-radius: 0;
-}
-.tool-page .preview-expanded .markdown-body {
-  padding: 24px max(24px, calc((100vw - 1000px) / 2));
 }
 .tool-page .editor-head {
   display: flex;
@@ -391,38 +386,6 @@
 }
 .markdown-body p {
   color: var(--ink);
-}
-.markdown-body pre {
-  position: relative;
-  padding: 16px 84px 16px 16px;
-  border-radius: 7px;
-  background: #f1f3ef;
-  overflow: auto;
-  font-size: 13px;
-}
-.markdown-body pre code.hljs {
-  padding: 0;
-  background: transparent;
-  overflow: visible;
-}
-.markdown-body pre:hover :is(.copy-code, .wrap-code),
-.markdown-body pre:focus-within :is(.copy-code, .wrap-code) {
-  opacity: 1;
-}
-.markdown-body table {
-  display: block;
-  overflow: auto;
-  border-collapse: collapse;
-}
-.markdown-body th,
-.markdown-body td {
-  border: 1px solid var(--line);
-  padding: 8px 12px;
-}
-.markdown-body blockquote {
-  margin-left: 0;
-  border-left: 3px solid #9caf99;
-  padding-left: 18px;
 }
 .markdown-body a {
   color: var(--accent);

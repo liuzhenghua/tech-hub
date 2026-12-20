@@ -19,9 +19,10 @@
   }
 
   .tool-page .preview-expanded #markdown-preview {
+    width: 100%;
     max-width: 960px;
     margin-inline: auto;
-    padding: 32px 24px;
+    padding: clamp(16px, 4vw, 32px) clamp(16px, 4vw, 24px);
   }
 
   .preview-expanded .preview-outline:not([hidden]) {

@@ -269,14 +269,6 @@ footer {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-:is(#document, .markdown-body) pre {
-  position: relative;
-  background: #f1f3ef;
-  padding: 16px 84px 16px 16px;
-  overflow: auto;
-  border-radius: 7px;
-  font-size: 13px;
-}
 :is(#document, .markdown-body) img,
 :is(#document, .markdown-body) svg {
   max-width: 100%;
@@ -306,21 +298,6 @@ footer {
   padding: 5px 12px;
   font-size: inherit;
 }
-:is(#document, .markdown-body) table {
-  display: block;
-  overflow: auto;
-  border-collapse: collapse;
-}
-:is(#document, .markdown-body) th,
-:is(#document, .markdown-body) td {
-  border: 1px solid var(--line);
-  padding: 8px 12px;
-}
-:is(#document, .markdown-body) blockquote {
-  border-left: 3px solid #9caf99;
-  margin-left: 0;
-  padding-left: 18px;
-}
 :is(#document, .markdown-body) :where(h1, h2, h3, h4, h5, h6) {
   scroll-margin-top: 100px;
 }
@@ -334,50 +311,6 @@ footer {
     letter-spacing: 0;
   }
 }
-.copy-code,
-.wrap-code {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--muted);
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-:is(#document, .markdown-body) pre:hover :is(.copy-code, .wrap-code),
-:is(#document, .markdown-body) pre:focus-within .copy-code,
-.wrap-code {
-  opacity: 1;
-}
-@media (hover: none) {
-  .copy-code,
-  .wrap-code {
-    opacity: 1;
-  }
-}
-.copy-code:hover,
-.wrap-code:hover,
-.wrap-code[aria-pressed='true'] {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
-.wrap-code {
-  right: 44px;
-}
-:is(#document, .markdown-body) pre.code-wrap,
-:is(#document, .markdown-body) pre.code-wrap > code {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 /* Diagrams share a white canvas. Mermaid and D2 include 8px and 16px of SVG padding. */
 .diagram-frame {
   position: relative;
@@ -583,12 +516,6 @@ footer {
   user-select: none;
 }
 
-:is(#document, .markdown-body) pre > code.hljs {
-  display: block;
-  padding: 0;
-  background: transparent;
-}
-
 .bundle-failures {
   width: min(560px, calc(100% - 32px));
   max-height: 80dvh;
@@ -635,8 +562,6 @@ footer {
   .document-actions,
   details#outline,
   #status,
-  .copy-code,
-  .wrap-code,
   .diagram-toolbar,
   .diagram-source,
   dialog {
@@ -667,18 +592,6 @@ footer {
   #document {
     color: #111;
     font-size: 11pt;
-  }
-  #document pre {
-    padding-inline-end: 16px;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-  #document table {
-    display: table;
-    width: 100%;
-    table-layout: fixed;
-    overflow-wrap: anywhere;
-    font-size: 10pt;
   }
   #document tr,
   #document img,

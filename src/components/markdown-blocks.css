@@ -1,0 +1,275 @@
+:is(#document, .markdown-body) {
+  --code-surface: #f7f9f9;
+  --code-header: #eef4f2;
+  --code-ink: #243840;
+  --code-inset: 16px;
+  --syntax-green: #087058;
+  --syntax-violet: #784497;
+  --syntax-blue: #1d5c9f;
+  --syntax-amber: #a04916;
+}
+:is(#document, .markdown-body) code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-ligatures: none;
+}
+:is(#document, .markdown-body) :not(pre) > code {
+  padding: 0.12em 0.32em;
+  border-radius: 4px;
+  background: #edf4f1;
+  color: #135a49;
+  font-size: 0.9em;
+  box-decoration-break: clone;
+}
+:is(#document, .markdown-body) pre {
+  margin-block: 1em;
+  padding: 14px var(--code-inset);
+  border-radius: 10px;
+  background: var(--code-surface);
+  color: var(--code-ink);
+  font-size: 13.5px;
+  line-height: 1.7;
+  tab-size: 4;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #b7c8c3 transparent;
+}
+:is(#document, .markdown-body) :is(.code-block, .markdown-table) {
+  margin-block: 16px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+:is(#document, .markdown-body) .code-block {
+  position: relative;
+  overflow: clip;
+  background: var(--code-surface);
+}
+:is(#document, .markdown-body) .code-block pre {
+  margin: 0;
+  border-radius: 0;
+}
+:is(#document, .markdown-body) .code-block pre > code {
+  display: block;
+  width: max-content;
+}
+:is(#document, .markdown-body) .code-block pre.code-wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+:is(#document, .markdown-body) .code-block pre.code-wrap > code {
+  width: auto;
+}
+:is(#document, .markdown-body) :is(pre, .markdown-table):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.code-toolbar {
+  position: sticky;
+  z-index: 1;
+  top: var(--code-toolbar-top, 0);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 3px 6px 3px var(--code-inset);
+  color: var(--muted);
+  background: var(--code-header);
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 1.4;
+  user-select: none;
+}
+.code-language {
+  display: block;
+  margin-right: auto;
+  color: #42645b;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.code-toolbar svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.code-language svg {
+  vertical-align: -3px;
+  margin-right: 7px;
+}
+.code-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 5px;
+  width: 62px;
+  min-height: 30px;
+  padding: 0;
+  background: transparent;
+  color: #4b625d;
+  border: 0;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.code-toolbar button:is(:hover, :focus-visible) {
+  background: var(--surface);
+  color: var(--accent);
+}
+.code-toolbar button:is([aria-pressed='true'], .copied) {
+  color: #09694f;
+  background: #d9eee7;
+}
+.code-compact .code-toolbar {
+  position: absolute;
+  inset: 0 5px 0 auto;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.code-compact .code-language,
+.code-compact button span {
+  display: none;
+}
+.code-compact button {
+  width: 36px;
+  min-height: 36px;
+}
+:is(#document, .markdown-body) .code-single pre {
+  padding-block: 10px;
+}
+
+/* Highlight.js tokens on the shared reading surface. */
+.code-block
+  :is(.hljs-keyword, .hljs-type, .hljs-doctag, .hljs-selector-tag, .hljs-meta) {
+  color: var(--syntax-violet);
+}
+.code-block
+  :is(.hljs-string, .hljs-regexp, .hljs-addition, .hljs-quote, .hljs-bullet) {
+  color: var(--syntax-green);
+}
+.code-block
+  :is(
+    .hljs-title,
+    .hljs-attr,
+    .hljs-attribute,
+    .hljs-name,
+    .hljs-section,
+    .hljs-selector-class
+  ) {
+  color: var(--syntax-blue);
+}
+.code-block
+  :is(
+    .hljs-number,
+    .hljs-literal,
+    .hljs-built_in,
+    .hljs-symbol,
+    .hljs-variable,
+    .hljs-deletion
+  ) {
+  color: var(--syntax-amber);
+}
+.code-block .hljs-comment {
+  color: #61716e;
+}
+
+/* Keep native table layout, with one scroll area for a wide comparison. */
+.markdown-table {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #b7c8c3 transparent;
+  background:
+    linear-gradient(to right, white 35%, transparent) left / 32px 100% local,
+    linear-gradient(to left, white 35%, transparent) right / 32px 100% local,
+    linear-gradient(to right, #1d493916, transparent) left / 12px 100% scroll,
+    linear-gradient(to left, #1d493916, transparent) right / 12px 100% scroll;
+  background-repeat: no-repeat;
+}
+.markdown-table table {
+  width: 100%;
+  font-size: 14px;
+  line-height: 1.65;
+  border-collapse: collapse;
+}
+.markdown-table :is(th, td) {
+  padding: 10px 14px;
+  min-width: 8em;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.markdown-table th {
+  background: var(--code-header);
+  color: #314f47;
+  font-weight: 600;
+}
+.markdown-table th:not([align]) {
+  text-align: left;
+}
+.markdown-table :is(td, th) + :is(td, th) {
+  border-left: 1px solid #e8eeeb;
+}
+.markdown-table tbody tr {
+  border-top: 1px solid var(--line);
+}
+@media (hover: hover) {
+  .markdown-table tbody tr:hover {
+    background: var(--code-surface);
+  }
+}
+:is(#document, .markdown-body) blockquote {
+  margin: 1em 0;
+  padding: 10px 16px;
+  background: var(--code-surface);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+}
+:is(#document, .markdown-body) blockquote > :first-child {
+  margin-top: 0;
+}
+:is(#document, .markdown-body) blockquote > :last-child {
+  margin-bottom: 0;
+}
+@media screen and (max-width: 640px) {
+  :is(#document, .markdown-body) {
+    --code-inset: 12px;
+  }
+  :is(#document, .markdown-body) pre {
+    font-size: 13px;
+  }
+  .code-toolbar button {
+    min-height: 36px;
+  }
+  .markdown-table :is(th, td) {
+    min-width: 7em;
+    padding: 9px 10px;
+  }
+}
+@media print {
+  .code-toolbar {
+    display: none;
+  }
+  :is(#document, .markdown-body) :is(.code-block, pre, .markdown-table) {
+    overflow: visible;
+  }
+  :is(#document, .markdown-body) .code-block pre > code {
+    width: auto;
+  }
+  :is(#document, .markdown-body) pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .markdown-table table {
+    table-layout: fixed;
+    font-size: 10pt;
+  }
+  .markdown-table :is(th, td) {
+    min-width: 0;
+    padding: 6px;
+  }
+}

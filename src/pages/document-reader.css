@@ -182,6 +182,9 @@
     padding: 24px clamp(24px, 4vw, 44px) 36px;
   }
   #document {
+    --code-toolbar-top: calc(
+      var(--site-header-height) + var(--outline-height, 0px)
+    );
     font-size: 16px;
   }
   #document :is(h1, h2, h3, h4, h5, h6) {
@@ -208,39 +211,6 @@
   #document li::marker {
     color: var(--accent);
   }
-  #document :not(pre) > code {
-    background: var(--surface-soft);
-    color: #116248;
-    font-size: 0.9em;
-    padding: 0.12em 0.3em;
-    border-radius: 4px;
-  }
-  #document pre:not(.diagram-source) {
-    background: var(--bg);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-  }
-  #document pre > code {
-    display: block;
-    overflow-x: auto;
-  }
-  #document .copy-code {
-    opacity: 1;
-  }
-  #document th {
-    background: var(--bg);
-  }
-  #document blockquote {
-    margin-right: 0;
-    background: var(--bg);
-    border-left-color: var(--accent);
-    padding: 12px 18px;
-    border-radius: 0 8px 8px 0;
-  }
-  #document blockquote > :first-child {
-    margin-top: 0;
-  }
-  #document blockquote > :last-child,
   #document > :last-child {
     margin-bottom: 0;
   }
@@ -308,7 +278,8 @@
     border-radius: 12px;
   }
   details#outline:not([hidden]) + article {
-    --heading-gap: 62px;
+    --outline-height: 50px;
+    --heading-gap: calc(var(--outline-height) + 12px);
   }
   /* Keep the article in place when opening the mobile outline. */
   details#outline .page-outline {
@@ -349,8 +320,5 @@
   }
   #document {
     font-size: 15px;
-  }
-  #document pre:has(> .wrap-code) {
-    padding: 46px 12px 12px;
   }
 }

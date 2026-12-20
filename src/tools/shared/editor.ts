@@ -4,6 +4,7 @@ import type { ToolDefinition, ToolResult, CryptoParameters } from './types';
 import { readState, writeState } from './storage';
 import { renderJSONTree } from './tree';
 import { renderMarkdown } from '../../markdown';
+import { cloneMarkdownContent } from '../../export-markup';
 import { markdownParser as marked } from '../../markdown-parser';
 import DOMPurify from 'dompurify';
 import { encodeBytes } from './bytes';
@@ -48,6 +49,7 @@ export function mountEditor(
     disposed = false,
     pasting = false;
   let renderQueue = Promise.resolve();
+  let previewEvents: AbortController | undefined;
   const parameterIds = [
     'jwt-key',
     'aes-key',
@@ -163,7 +165,9 @@ export function mountEditor(
       .catch(() => {})
       .then(async () => {
         if (disposed || token !== revision) return;
-        await renderMarkdown(preview, value, message);
+        previewEvents?.abort();
+        previewEvents = new AbortController();
+        await renderMarkdown(preview, value, message, previewEvents.signal);
         if (token === revision && !disposed) {
           output.value = DOMPurify.sanitize(
             marked.parse(value, { async: false }),
@@ -447,10 +451,8 @@ export function mountEditor(
     void (async () => {
       try {
         if (tool.markdown && !source && typeof ClipboardItem !== 'undefined') {
-          const clean = preview.cloneNode(true) as HTMLElement;
-          clean
-            .querySelectorAll('button,.diagram-toolbar')
-            .forEach((node) => node.remove());
+          const clean = cloneMarkdownContent(preview);
+          clean.querySelectorAll('button').forEach((node) => node.remove());
           await navigator.clipboard.write([
             new ClipboardItem({
               'text/html': new Blob([clean.innerHTML], { type: 'text/html' }),
@@ -519,6 +521,7 @@ export function mountEditor(
     disposed = true;
     toast.dispose();
     revision++;
+    previewEvents?.abort();
     events.abort();
     disposeOptionTabs();
     root.querySelector('#reuse-output')?.remove();

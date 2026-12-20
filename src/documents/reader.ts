@@ -1,8 +1,5 @@
-import {
-  markdownFragment,
-  enhanceCodeBlocks,
-  renderDiagrams,
-} from '../markdown';
+import { markdownFragment, renderDiagrams } from '../markdown';
+import { enhanceMarkdownBlocks } from '../components/markdown-blocks';
 import { resolvePath } from './paths';
 import { isDocumentPath } from '../document-paths';
 import { extractPreview } from './preview';
@@ -25,6 +22,7 @@ export function createReader(
   onClear: () => void,
 ) {
   let generation = 0;
+  let blocks: AbortController | undefined;
   let loaded: { path: string; markdown: string } | null = null;
   const actionButtons = document.querySelectorAll<HTMLButtonElement>(
     '#copy-markdown,#copy-path,#export-markdown,#export-html,#export-bundle,#export-pdf',
@@ -88,6 +86,8 @@ export function createReader(
       button.disabled = true;
     });
     generation++;
+    blocks?.abort();
+    blocks = undefined;
     images?.dispose();
     images = undefined;
     unmountOutline?.();
@@ -123,7 +123,8 @@ export function createReader(
           path.split('/').pop()!.replace(/\.md$/i, ''),
       );
       const imageLoading = images.load();
-      enhanceCodeBlocks(elements.body, status);
+      blocks = new AbortController();
+      enhanceMarkdownBlocks(elements.body, status, blocks.signal);
       assignHeadingIds();
       unmountOutline = mountReaderOutline(elements.outline, elements.body);
       session.record(path, markdown, extractPreview(markdown));

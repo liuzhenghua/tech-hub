@@ -31,19 +31,6 @@
     font-size: 11pt;
   }
 
-  #markdown-preview pre {
-    overflow: visible;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-
-  #markdown-preview table {
-    display: table;
-    width: 100%;
-    table-layout: fixed;
-    overflow-wrap: anywhere;
-  }
-
   #markdown-preview :is(h1, h2, h3, h4, h5, h6) {
     break-after: avoid;
   }
