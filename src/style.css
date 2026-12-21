@@ -104,6 +104,9 @@ p {
 }
 
 /* Application shell */
+body:has(#nav-docs[aria-current='page']) {
+  --page-width: 1320px;
+}
 header {
   display: flex;
   align-items: center;

@@ -215,18 +215,6 @@
 }
 
 @media screen and (min-width: 1000px) {
-  body:has(
-    #workspace:not([hidden])
-      > #doc-detail:not([hidden])
-      details#outline[open]:not([hidden])
-  ) {
-    --page-width: 1320px;
-  }
-  body:has(
-    #workspace:not([hidden]) > #doc-detail:not([hidden]) details#outline[hidden]
-  ) {
-    --page-width: 924px;
-  }
   .reading-layout:has(details#outline:not([hidden])) {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
