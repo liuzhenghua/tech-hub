@@ -272,8 +272,6 @@
   .document-card {
     padding-inline: 16px;
   }
-}
-@media (max-width: 890px) {
   #doc-catalog {
     padding-top: 12px;
   }

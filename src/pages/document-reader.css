@@ -222,7 +222,7 @@
   }
   details#outline {
     top: calc(var(--site-header-height) + 12px);
-    width: clamp(240px, 22vw, 290px);
+    width: var(--library-sidebar-width);
     background: var(--surface);
     border-radius: var(--radius);
     border: 1px solid var(--line);

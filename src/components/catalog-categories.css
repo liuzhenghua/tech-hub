@@ -62,7 +62,7 @@
   color: var(--muted);
 }
 
-@media (max-width: 890px) {
+@media (width < 1000px) {
   #category-toggle[aria-expanded='false'] + .category-options {
     display: none;
   }
