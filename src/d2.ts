@@ -1,4 +1,4 @@
-import { nativeLayout } from './d2-native';
+import { alignGridBranches, nativeLayout } from './d2-native';
 import { planLayout } from './d2-layout';
 import { encodeBytes } from './tools/shared/bytes';
 import { applyD2Palette, d2Defaults } from './d2-theme';
@@ -554,6 +554,10 @@ async function arrangeDiagram(
   containers: Set<string>,
 ) {
   const native = nativeLayout(initial);
+  if (native === 'stacked-grid') {
+    alignGridBranches(initial, containers);
+    return initial;
+  }
   if (native === 'authored') return initial;
   const elk = { ...renderOptions, layout: 'elk' } as const;
   if (native === 'fields') {

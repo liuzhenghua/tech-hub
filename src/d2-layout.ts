@@ -2,7 +2,7 @@ import type { Attributes, CompileResponse, Shape } from '@d2lang/d2';
 
 const simpleId = /^[\p{L}_][\p{L}\p{N}_-]*$/u;
 
-function shapeAttributes({ diagram, graph }: CompileResponse) {
+export function shapeAttributes({ diagram, graph }: CompileResponse) {
   const result = new Map<string, Attributes>();
   for (const { id, pos } of diagram.shapes) {
     if (!id.split('.').every((part) => simpleId.test(part))) continue;
