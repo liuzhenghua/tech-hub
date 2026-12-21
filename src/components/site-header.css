@@ -11,10 +11,12 @@
   padding-inline: max(var(--gutter), (100% - var(--page-width)) / 2);
   background: var(--surface);
 }
-.brand {
-  display: inline-flex;
+.brand a {
+  display: flex;
   align-items: center;
   gap: 9px;
+}
+.brand {
   margin: 0;
   font-size: 20px;
   letter-spacing: 0.02em;
@@ -59,7 +61,7 @@
   gap: 7px;
   min-height: 36px;
 }
-#site-header nav a:hover,
+#site-header a[href]:hover,
 #lock:enabled:hover {
   color: var(--accent);
 }
@@ -103,6 +105,8 @@
   }
   .brand {
     font-size: 18px;
+  }
+  .brand a {
     gap: 8px;
   }
   .page-title-icon {

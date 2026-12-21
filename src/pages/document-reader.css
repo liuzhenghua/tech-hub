@@ -1,7 +1,5 @@
 @media screen {
   #doc-detail {
-    max-width: 924px;
-    margin-inline: auto;
     padding-top: 10px;
   }
 
@@ -217,13 +215,17 @@
 }
 
 @media screen and (min-width: 1000px) {
-  #main-content:has(
-    #workspace:not([hidden]) > #doc-detail:not([hidden]) details#outline[open]
+  body:has(
+    #workspace:not([hidden])
+      > #doc-detail:not([hidden])
+      details#outline[open]:not([hidden])
   ) {
-    max-width: calc(1320px + 2 * var(--gutter));
+    --page-width: 1320px;
   }
-  #doc-detail:has(details#outline:not([hidden])) {
-    max-width: none;
+  body:has(
+    #workspace:not([hidden]) > #doc-detail:not([hidden]) details#outline[hidden]
+  ) {
+    --page-width: 924px;
   }
   .reading-layout:has(details#outline:not([hidden])) {
     display: grid;

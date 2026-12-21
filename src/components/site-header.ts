@@ -14,6 +14,7 @@ export function mountSiteHeader(root: HTMLElement) {
       '{{docsIcon}}',
       docsIconSvg.replace('<svg ', '<svg id="title-docs-icon" hidden '),
     );
+  const brand = root.querySelector<HTMLAnchorElement>('.brand a')!;
   const title = root.querySelector<HTMLElement>('#page-title')!;
   const toolsIcon = root.querySelector<SVGElement>('#title-tools-icon')!;
   const docsIcon = root.querySelector<SVGElement>('#title-docs-icon')!;
@@ -32,6 +33,8 @@ export function mountSiteHeader(root: HTMLElement) {
       lockButton.setAttribute('aria-label', lockButton.title);
     },
     setPage(page: 'tools' | 'docs') {
+      if (page === 'docs') brand.href = docs.href;
+      else brand.removeAttribute('href');
       title.textContent = page === 'docs' ? '文档' : '常用工具';
       toolsIcon.toggleAttribute('hidden', page !== 'tools');
       docsIcon.toggleAttribute('hidden', page !== 'docs');

@@ -24,8 +24,11 @@ export function createReader(
   let generation = 0;
   let blocks: AbortController | undefined;
   let loaded: { path: string; markdown: string } | null = null;
-  const actionButtons = document.querySelectorAll<HTMLButtonElement>(
-    '#copy-markdown,#copy-path,#export-markdown,#export-html,#export-bundle,#export-pdf',
+  const sourceButtons = document.querySelectorAll<HTMLButtonElement>(
+    '#copy-markdown,#copy-path,#export-markdown',
+  );
+  const remainingButtons = document.querySelectorAll<HTMLButtonElement>(
+    '#export-html,#export-bundle,#export-pdf',
   );
   let images: ReturnType<typeof prepareDocumentImages> | undefined;
   let unmountOutline: ReturnType<typeof mountReaderOutline>;
@@ -82,9 +85,8 @@ export function createReader(
   function clear() {
     loaded = null;
     onClear();
-    actionButtons.forEach((button) => {
+    for (const button of [...sourceButtons, ...remainingButtons])
       button.disabled = true;
-    });
     generation++;
     blocks?.abort();
     blocks = undefined;
@@ -107,6 +109,10 @@ export function createReader(
     try {
       const markdown = await session.read(path);
       if (id !== generation) return;
+      loaded = { path, markdown };
+      sourceButtons.forEach((button) => {
+        button.disabled = false;
+      });
       const metadata = parseFrontMatter(markdown);
       const fragment = markdownFragment(metadata.body);
       images = prepareDocumentImages(
@@ -132,8 +138,7 @@ export function createReader(
       await renderDiagrams(elements.body, status, () => id === generation);
       await imageLoading;
       if (id !== generation) return;
-      loaded = { path, markdown };
-      actionButtons.forEach((button) => {
+      remainingButtons.forEach((button) => {
         button.disabled = false;
       });
       if (anchor)
