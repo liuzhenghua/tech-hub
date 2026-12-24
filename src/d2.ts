@@ -200,7 +200,12 @@ function balanceTerminalBranches({ diagram, graph }: CompileResponse) {
   if (direction && direction !== 'down') return;
   for (const source of diagram.shapes) {
     const outgoing = diagram.connections.filter(({ src }) => src === source.id);
-    if (outgoing.length !== 2 || source.type !== 'rectangle') continue;
+    if (
+      outgoing.length !== 2 ||
+      source.type !== 'rectangle' ||
+      source.id.includes('.')
+    )
+      continue;
     const branches = outgoing.map((edge) => ({
       edge,
       target: diagram.shapes.find(({ id }) => id === edge.dst),
@@ -218,6 +223,7 @@ function balanceTerminalBranches({ diagram, graph }: CompileResponse) {
       branches.some(
         ({ edge, target }) =>
           target?.type !== 'rectangle' ||
+          target.id.includes('.') ||
           !['INSIDE_MIDDLE_CENTER', ''].includes(edge.labelPosition) ||
           diagram.connections.some(
             (other) =>
@@ -537,8 +543,8 @@ function refineElkLayout(
   isFlatGraph: boolean,
 ) {
   if (!grid) alignStackedContainers(compiled, headers);
+  balanceTerminalBranches(compiled);
   if (isFlatGraph) {
-    balanceTerminalBranches(compiled);
     separateFeedbackEdges(compiled);
     straightenDownwardEntries(compiled);
   }
